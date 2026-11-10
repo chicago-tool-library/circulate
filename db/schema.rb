@@ -22,7 +22,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
   create_enum "answer_type", ["text", "integer"]
   create_enum "borrow_policy_approval_status", ["approved", "rejected", "requested", "revoked"]
   create_enum "item_attachment_kind", ["manual", "parts_list", "other"]
-  create_enum "item_retired_reason", ["not_returned", "broken", "upgraded", "used_up"]
+  create_enum "item_retired_reason", ["not_returned", "broken", "upgraded", "used_up", "unknown"]
   create_enum "item_status", ["pending", "active", "maintenance", "retired", "missing"]
   create_enum "membership_type", ["initial", "renewal"]
   create_enum "payment_method_status", ["active", "expired", "detached"]
