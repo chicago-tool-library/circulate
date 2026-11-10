@@ -23,8 +23,9 @@ module ItemsHelper
     end
   end
 
+  # "Unknown" is only set by imports, so it can't be chosen in the admin UI.
   def item_retired_reason_options(disabled_statuses: [])
-    Item.retired_reasons.map do |key, value|
+    Item.retired_reasons.except("unknown").map do |key, value|
       description = " (#{Item::RETIRED_REASON_DESCRIPTIONS[key]})" if Item::RETIRED_REASON_DESCRIPTIONS[key]
       ["#{Item::RETIRED_REASON_NAMES[key]}#{description}", key].tap do |option|
         option << {disabled: true} if disabled_statuses.include?(key)

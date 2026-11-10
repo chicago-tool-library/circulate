@@ -30,14 +30,16 @@ module ItemStatuses
     "not_returned" => "Not Returned",
     "broken" => "Broken",
     "used_up" => "Used Up",
-    "upgraded" => "Upgraded"
+    "upgraded" => "Upgraded",
+    "unknown" => "Unknown"
   }
 
   RETIRED_REASON_DESCRIPTIONS = {
     "not_returned" => "not returned after being checked out",
     "broken" => "returned in a not working state",
     "used_up" => "used up, worn out, or otherwise consumed",
-    "upgraded" => "replaced with a newer or better item"
+    "upgraded" => "replaced with a newer or better item",
+    "unknown" => "reason wasn't recorded"
   }
 
   def status_name
@@ -70,7 +72,8 @@ module ItemStatuses
       not_returned: "not_returned",
       broken: "broken",
       upgraded: "upgraded",
-      used_up: "used_up"
+      used_up: "used_up",
+      unknown: "unknown"
     }
 
     validates :status, inclusion: {in: statuses.keys}
