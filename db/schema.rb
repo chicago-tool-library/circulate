@@ -309,7 +309,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["categorized_id"], name: "index_categorizations_on_categorized_id"
-    t.index ["category_id", "categorized_id"], name: "index_categorizations_on_category_id_and_categorized_id", unique: true
+    t.index ["category_id", "categorized_type", "categorized_id"], name: "index_categorizations_on_category_and_categorized", unique: true
     t.index ["category_id"], name: "index_categorizations_on_category_id"
   end
 

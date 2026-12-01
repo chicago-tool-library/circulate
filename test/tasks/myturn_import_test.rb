@@ -12,12 +12,22 @@ class MyturnImportTest < ActiveSupport::TestCase
     }
   end
 
+  # Image downloads are stubbed: broken.jpg fails, and everything else gets the test image.
+  def fetch_image(url)
+    @fetched_urls << url
+    raise Myturn::ImageDownloader::Error, "status 404 Not Found" if url.include?("broken")
+    [file_fixture("tool-image.jpg").binread, "image/jpeg"]
+  end
+
   def run_import
+    @fetched_urls = []
     original = @env.keys.index_with { |key| ENV[key] }
     ENV.update(@env)
     task = Rake::Task["myturn:import"]
     task.reenable
-    capture_io { task.invoke }
+    Myturn::ImageDownloader.stub(:fetch, ->(url) { fetch_image(url) }) do
+      capture_io { task.invoke }
+    end
   ensure
     ENV.update(original)
   end
@@ -42,7 +52,8 @@ class MyturnImportTest < ActiveSupport::TestCase
     assert_equal "SN1", item.serial
     assert_equal Money.from_amount(249.99), item.purchase_price
     assert_equal({
-      "image_url" => "https://example.com/tent.jpg",
+      "myturn_id" => "101",
+      "image_url" => "https://example.com/tent-a.jpg",
       "dimensions" => "20x30x40",
       "weight" => "10 lb",
       "item_type" => "Tent",
@@ -63,22 +74,163 @@ class MyturnImportTest < ActiveSupport::TestCase
     assert_equal "retired", retired.status
     assert_equal "unknown", retired.retired_reason
     assert_equal "Sleeping Bag", retired.item_pool.name
+
+    disabled = ReservableItem.find_by!(number: 106)
+    assert_equal "B-106", disabled.myturn_id, "strips the prefix from the number but keeps the MyTurn ID"
+    assert_equal "retired", disabled.status
+    assert_equal "unknown", disabled.retired_reason
   end
 
   test "reports accurate counts and skips bad rows" do
     out, _err = run_import
 
-    assert_includes out, "Imported 4 items successfully. 1 had non-numeric Item IDs and were skipped. 1 rows failed to import."
-    assert_equal 4, ReservableItem.count
-    assert_equal ["Lantern", "Sleeping Bag", "Tent"], ItemPool.order(:name).pluck(:name)
+    assert_includes out, "Imported 7 items successfully. 1 had unrecognized Item IDs and were skipped. 1 rows failed to import."
+    assert_equal 7, ReservableItem.count
+    assert_equal ["Drill", "Lantern", "Sleeping Bag", "Tent"], ItemPool.order(:name).pluck(:name)
   end
 
   test "can be run again without duplicating records" do
     run_import
     run_import
 
-    assert_equal 4, ReservableItem.count
-    assert_equal 3, ItemPool.count
+    assert_equal 7, ReservableItem.count
+    assert_equal 4, ItemPool.count
+  end
+
+  test "matches item pool names ignoring case" do
+    run_import
+
+    pool = ItemPool.find_by!(name: "Sleeping Bag")
+    assert_equal [103, 107, 108], pool.reservable_items.order(:number).pluck(:number)
+    assert_equal "Warm bag", pool.description.to_plain_text, "blank descriptions don't clear it"
+  end
+
+  test "renames an item pool to the title case spelling" do
+    pool = create(:item_pool, name: "lantern", creator: @user)
+
+    run_import
+
+    assert_equal "Lantern", pool.reload.name
+    assert_equal [104], pool.reservable_items.pluck(:number)
+  end
+
+  test "stores blank values and zero costs as nil" do
+    run_import
+
+    item = ReservableItem.find_by!(number: 107)
+    assert_nil item.model
+    assert_nil item.size
+    assert_nil item.purchase_price
+  end
+
+  test "assigns categories from item types and names, falling back for unmatched pools" do
+    tents = create(:category, name: "Tents")
+    sleeping_bags = create(:category, name: "Sleeping Bags")
+    camping = create(:category, name: "Camping & Outdoors")
+
+    out, _err = run_import
+
+    assert_equal [tents], ItemPool.find_by!(name: "Tent").categories.to_a
+    assert_equal [sleeping_bags], ItemPool.find_by!(name: "Sleeping Bag").categories.to_a
+    assert_equal [camping], ItemPool.find_by!(name: "Drill").categories.to_a
+    assert_includes out, "item pools matched no categories and were put in Camping & Outdoors: Drill"
+    assert_includes out, "Item types missing from config/myturn_categories.yml: Tent (1)"
+  end
+
+  test "creates missing categories under the top category" do
+    out, _err = run_import
+
+    camping = Category.find_by!(name: "Camping & Outdoors")
+    assert_nil camping.parent
+    lights = Category.find_by!(name: "Camp Lights & Flashlights")
+    assert_equal camping, lights.parent
+    assert_equal [lights], ItemPool.find_by!(name: "Lantern").categories.to_a
+    assert_equal [camping], ItemPool.find_by!(name: "Drill").categories.to_a
+    assert_includes out, "Camping & Outdoors > Camp Lights & Flashlights"
+
+    assert_no_difference("Category.count") { run_import }
+  end
+
+  test "creates missing categories where the categories tree puts them" do
+    config = Tempfile.new(["categories", ".yml"])
+    config.write(<<~YAML)
+      top_category: Camping & Outdoors
+      categories:
+        Sleeping:
+          Sleeping Bags:
+          Sleeping Pads:
+            - Cots
+        Lighting:
+          - Lanterns
+      item_types: {}
+      name_patterns:
+        - pattern: sleeping bag
+          categories: [Sleeping Bags]
+        - pattern: lantern
+          categories: [Lanterns]
+        - pattern: tent
+          categories: [Tents]
+    YAML
+    config.close
+    sleeping = create(:category, name: "Sleeping", parent: create(:category, name: "Elsewhere"))
+    @env["CATEGORIES_FILE"] = config.path
+
+    out, _err = run_import
+
+    camping = Category.find_by!(name: "Camping & Outdoors")
+    assert_equal sleeping, Category.find_by!(name: "Sleeping Bags").parent
+    assert_equal "Elsewhere", sleeping.reload.parent.name, "doesn't move existing categories"
+    assert_equal "Lighting", Category.find_by!(name: "Lanterns").parent.name
+    assert_equal camping, Category.find_by!(name: "Lighting").parent
+    assert_equal camping, Category.find_by!(name: "Tents").parent, "categories not in the tree go under the top category"
+    refute Category.exists?(name: "Cots"), "only creates categories that are used"
+    assert_includes out, "Sleeping (under Elsewhere, not Camping & Outdoors)"
+  ensure
+    config&.unlink
+  end
+
+  test "only adds categories, without duplicating or removing any" do
+    tents = create(:category, name: "Tents")
+    other = create(:category, name: "Party & Event Supplies")
+    pool = create(:item_pool, name: "Tent", creator: @user, categories: [other])
+
+    run_import
+    run_import
+
+    assert_equal [other, tents].sort_by(&:id), pool.reload.categories.sort_by(&:id)
+  end
+
+  test "attaches images to items, downloading each URL once" do
+    out, _err = run_import
+
+    assert_equal "tent-a.jpg", ReservableItem.find_by!(number: 101).image.filename.to_s
+    assert_equal "tent-b.jpg", ReservableItem.find_by!(number: 102).image.filename.to_s
+    assert_equal ReservableItem.find_by!(number: 107).image.blob, ReservableItem.find_by!(number: 108).image.blob
+    refute ReservableItem.find_by!(number: 104).image.attached?
+    assert_equal @fetched_urls.uniq, @fetched_urls, "downloads each URL once"
+    assert_includes out, "Item ID 104: couldn't download https://example.com/broken.jpg (status 404 Not Found)"
+  end
+
+  test "gives each item pool the image most of its items share" do
+    run_import
+
+    sleeping_bag = ItemPool.find_by!(name: "Sleeping Bag")
+    assert_equal "bag-b.jpg", sleeping_bag.image.filename.to_s
+    assert_equal ReservableItem.find_by!(number: 107).image.blob, sleeping_bag.image.blob
+
+    assert_equal "tent-a.jpg", ItemPool.find_by!(name: "Tent").image.filename.to_s, "uses the lowest-numbered item's image on a tie"
+    refute ItemPool.find_by!(name: "Lantern").image.attached?
+  end
+
+  test "doesn't replace existing images" do
+    pool = create(:item_pool, name: "Tent", creator: @user)
+    pool.image.attach(io: file_fixture("tool-image.jpg").open, filename: "uploaded.jpg")
+
+    run_import
+    run_import
+
+    assert_equal "uploaded.jpg", pool.reload.image.filename.to_s
+    refute_includes @fetched_urls, "https://example.com/tent-a.jpg", "the second run doesn't download images again"
   end
 
   test "moves an existing item to the pool matching its MyTurn name" do
