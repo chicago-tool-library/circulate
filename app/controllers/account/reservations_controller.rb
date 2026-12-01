@@ -34,7 +34,11 @@ module Account
 
       if @reservation.save
         session[:reservation_id] = @reservation.id
-        redirect_to item_pools_path, success: "Reservation was successfully created. You can start adding items to it now."
+        if (item_pool = ItemPool.find_by(id: params[:item_pool_id].presence))
+          redirect_to item_pool_path(item_pool), success: "Reservation was successfully created. You can add this item to it now."
+        else
+          redirect_to item_pools_path, success: "Reservation was successfully created. You can start adding items to it now."
+        end
       else
         set_required_answers
         set_reservation_slots
