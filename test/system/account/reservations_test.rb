@@ -97,6 +97,30 @@ module Account
       assert_equal last_event, reservation.dropoff_event
     end
 
+    test "creating a reservation from an item pool page returns to that page" do
+      create_events
+      item_pool = create(:item_pool, name: "Camping Tent")
+
+      visit item_pool_path(item_pool)
+      click_on "Create a New Reservation"
+
+      fill_in "Name", with: ""
+      click_on "Continue to Add Items"
+      assert_text "can't be blank"
+
+      fill_in "Name", with: @attributes[:name]
+      select_first_available_pickup_event
+      select_last_available_dropoff_event
+
+      assert_difference("Reservation.count", 1) do
+        click_on "Continue to Add Items"
+        assert_text "You can add this item to it now."
+      end
+
+      assert_current_path item_pool_path(item_pool)
+      assert_text "Add to Reservation"
+    end
+
     test "creating a reservation with errors" do
       visit new_account_reservation_path
       fill_in "Name", with: ""
