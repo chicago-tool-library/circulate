@@ -1,0 +1,23 @@
+<%# What it costs to borrow from this pool, and what the member's current reservation would cost %>
+<% if item_pool.usage_fee? %>
+  <div class="item-pool-fees">
+    <h2>Fees</h2>
+    <p>
+      <%= item_pool_fee_description(item_pool) %>.
+      <%= item_pool_fee_period_note(item_pool) %>
+    </p>
+    <% if reservation_hold&.persisted? %>
+      <p>
+        The <%= pluralize(reservation_hold.quantity, "item") %> you've reserved for
+        <%= link_to reservation.name, account_reservation_path(reservation) %>
+        (<%= reservation_date_range(reservation) %>) will cost <strong><%= reservation_hold.usage_fee.format %></strong>.
+      </p>
+    <% elsif reservation %>
+      <p>
+        For <%= link_to reservation.name, account_reservation_path(reservation) %>
+        (<%= reservation_date_range(reservation) %>), each one would cost <strong><%= item_pool.usage_fee_for_reservation(reservation).format %></strong>.
+      </p>
+    <% end %>
+    <p class="text-gray">Fees are added to your account when you return the items.</p>
+  </div>
+<% end %>
