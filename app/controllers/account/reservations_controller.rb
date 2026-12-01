@@ -3,6 +3,7 @@ module Account
     include Pagy::Backend
 
     before_action :set_reservation, only: %i[show edit update destroy]
+    before_action :require_editable_reservation, only: %i[edit update]
 
     def index
       reservations_scope = Reservation.includes(reservation_holds: :item_pool).upcoming
@@ -57,7 +58,17 @@ module Account
     end
 
     def destroy
-      @reservation.destroy!
+      # Members can only delete reservations they're still putting together
+      unless @reservation.manager.can?(:request)
+        redirect_to account_reservation_url(@reservation), error: "This reservation has already been submitted and can't be deleted."
+        return
+      end
+
+      Reservation.transaction do
+        @reservation.reservation_holds.destroy_all
+        @reservation.destroy!
+      end
+      session.delete(:reservation_id) if session[:reservation_id] == @reservation.id
 
       redirect_to account_reservations_url, success: "Reservation was successfully destroyed."
     end
@@ -65,7 +76,13 @@ module Account
     private
 
     def set_reservation
-      @reservation = Reservation.find(params[:id])
+      @reservation = current_member.reservations.find(params[:id])
+    end
+
+    def require_editable_reservation
+      unless @reservation.editable_by_member?
+        redirect_to account_reservation_url(@reservation), error: "This reservation has already been submitted and can't be changed."
+      end
     end
 
     def set_required_answers

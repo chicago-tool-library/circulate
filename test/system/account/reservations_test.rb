@@ -64,7 +64,7 @@ module Account
 
     test "viewing a reservation" do
       Time.use_zone("America/Chicago") do
-        reservation = create(:reservation, started_at: 3.days.ago.at_noon, ended_at: 3.days.from_now.at_noon)
+        reservation = create(:reservation, started_at: 3.days.ago.at_noon, ended_at: 3.days.from_now.at_noon, member: @member)
 
         visit account_reservation_url(reservation)
 
@@ -119,6 +119,22 @@ module Account
 
       assert_current_path item_pool_path(item_pool)
       assert_text "Add to Reservation"
+    end
+
+    test "deleting a reservation from its edit page" do
+      reservation = create(:reservation, member: @member)
+      create(:reservation_hold, reservation:, item_pool: create(:reservable_item).item_pool)
+
+      visit edit_account_reservation_path(reservation)
+      find("summary", text: "destroy this reservation?").click
+
+      assert_difference("Reservation.count", -1) do
+        accept_confirm { click_on "destroy reservation" }
+        assert_text "Reservation was successfully destroyed."
+      end
+
+      assert_current_path account_reservations_path
+      refute ReservationHold.exists?(reservation_id: reservation.id)
     end
 
     test "creating a reservation with errors" do

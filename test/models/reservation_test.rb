@@ -155,4 +155,10 @@ class ReservationTest < ActiveSupport::TestCase
       reservation.save!
     end
   end
+
+  test "members can edit a reservation until it's submitted" do
+    editable = Reservation.statuses.keys.select { |status| Reservation.new(status:).editable_by_member? }
+
+    assert_equal %w[pending], editable
+  end
 end
