@@ -5,6 +5,7 @@ module Account
     def create
       @reservation = current_member.reservations.find(reservation_hold_params[:reservation_id])
       @reservation_hold = @reservation.reservation_holds.new(reservation_hold_params)
+      return if reservation_submitted?
 
       if @reservation_hold.save
         redirect_to item_pool_path(@reservation_hold.item_pool), success: "#{@reservation_hold.item_pool.name} was added to your reservation."
@@ -15,6 +16,7 @@ module Account
 
     def update
       @reservation_hold = current_member.reservation_holds.find(params[:id])
+      return if reservation_submitted?
 
       if @reservation_hold.update(reservation_hold_params)
         redirect_to item_pool_path(@reservation_hold.item_pool), success: "#{@reservation_hold.item_pool.name} reservation hold was updated."
@@ -25,6 +27,7 @@ module Account
 
     def destroy
       @reservation_hold = current_member.reservation_holds.find(params[:id])
+      return if reservation_submitted?
 
       if @reservation_hold.destroy
         redirect_to item_pool_path(@reservation_hold.item_pool), success: "#{@reservation_hold.item_pool.name} reservation hold was removed."
@@ -37,6 +40,15 @@ module Account
 
     def reservation_hold_params
       params.require(:reservation_hold).permit(:item_pool_id, :reservation_id, :quantity)
+    end
+
+    # Members can only change the items on a reservation until they submit it. Redirects and returns
+    # true when the hold's reservation has been submitted.
+    def reservation_submitted?
+      return false if @reservation_hold.reservation.editable_by_member?
+
+      redirect_to item_pool_path(@reservation_hold.item_pool), error: "#{@reservation_hold.reservation.name} has already been submitted, so its items can't be changed."
+      true
     end
 
     def reservation_not_found

@@ -55,9 +55,11 @@ class ApplicationController < ActionController::Base
     @current_library ||= Library.find_by(hostname: request.host.downcase) || Library.first
   end
 
+  # The reservation a member is adding items to. Once it's submitted, items can't be added, so it no
+  # longer counts as current.
   def current_reservation
     if user_signed_in? && session[:reservation_id]
-      @current_reservation ||= current_member.reservations.find_by(id: session[:reservation_id])
+      @current_reservation ||= current_member.reservations.find_by(id: session[:reservation_id], status: "pending")
     end
   end
 

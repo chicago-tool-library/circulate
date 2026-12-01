@@ -6,7 +6,7 @@ module Account
       private
 
       def set_reservation
-        @reservation = Reservation.find(params[:reservation_id])
+        @reservation = current_member.reservations.find(params[:reservation_id])
       end
     end
   end

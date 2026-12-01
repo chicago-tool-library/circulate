@@ -81,7 +81,7 @@ class Reservation < ApplicationRecord
     @manager ||= ReservationStateMachine.new(self)
   end
 
-  # Members can change a reservation's name, dates, and answers until they submit it
+  # Members can change a reservation's name, dates, answers, and items until they submit it
   def editable_by_member?
     status == "pending"
   end
