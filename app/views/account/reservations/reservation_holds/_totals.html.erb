@@ -1,0 +1,9 @@
+<%# Replaced by turbo stream responses whenever a hold changes, so the totals stay current %>
+<tfoot id="reservation_holds_totals">
+  <tr>
+    <th>Total</th>
+    <th><%= reservation.item_quantity %></th>
+    <th><%= reservation_fee_amount(reservation.usage_fee_total) %></th>
+    <th></th>
+  </tr>
+</tfoot>

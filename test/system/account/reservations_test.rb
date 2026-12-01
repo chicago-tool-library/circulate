@@ -137,6 +137,57 @@ module Account
       refute ReservationHold.exists?(reservation_id: reservation.id)
     end
 
+    test "viewing the fees for a reservation" do
+      tent_pool = create(:item_pool, :unnumbered, name: "Tent", unnumbered_count: 5, usage_fee: 10)
+      stove_pool = create(:item_pool, :unnumbered, name: "Stove", unnumbered_count: 5)
+      reservation = create(:reservation, member: @member)
+      tent_hold = create(:reservation_hold, reservation:, item_pool: tent_pool, quantity: 2)
+      stove_hold = create(:reservation_hold, reservation:, item_pool: stove_pool, quantity: 1)
+
+      visit account_reservation_path(reservation)
+
+      within_dom_id(tent_hold) do
+        assert_text "$10.00 each time you borrow one"
+        assert_selector "td", exact_text: "$20.00"
+      end
+      within_dom_id(stove_hold) { assert_selector "td", exact_text: "Free" }
+      assert_fee_totals quantity: "3", fees: "$20.00"
+
+      within_dom_id(tent_hold) do
+        click_on "Edit"
+        fill_in "Quantity", with: 3
+        click_on "Update"
+      end
+      within_dom_id(tent_hold) { assert_selector "td", exact_text: "$30.00" }
+      assert_fee_totals quantity: "4", fees: "$30.00"
+
+      within_dom_id(tent_hold) do
+        click_on "Edit"
+        click_on "Remove"
+      end
+      refute_selector "##{dom_id(tent_hold)}"
+      assert_fee_totals quantity: "1", fees: "Free"
+    end
+
+    test "seeing the total fees before submitting a reservation" do
+      tent_pool = create(:item_pool, :unnumbered, name: "Tent", unnumbered_count: 5, usage_fee: 10)
+      reservation = create(:reservation, member: @member)
+      create(:reservation_hold, reservation:, item_pool: tent_pool, quantity: 2)
+
+      visit account_reservation_path(reservation)
+      click_on "Submit Reservation"
+
+      assert_button "Submit for Review"
+      assert_fee_totals quantity: "2", fees: "$20.00"
+    end
+
+    def assert_fee_totals(quantity:, fees:)
+      within "#reservation_holds_totals" do
+        assert_selector "th:nth-child(2)", exact_text: quantity
+        assert_selector "th:nth-child(3)", exact_text: fees
+      end
+    end
+
     test "creating a reservation with errors" do
       visit new_account_reservation_path
       fill_in "Name", with: ""
