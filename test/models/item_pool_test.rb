@@ -210,7 +210,30 @@ class ItemPoolTest < ActiveSupport::TestCase
 
     assert_equal Money.new(2_00), item_pool.usage_fee_for(@starts, @starts + 1.day)
     assert_equal Money.new(6_00), item_pool.usage_fee_for(@starts, @starts + 3.days)
-    assert_equal Money.new(8_00), item_pool.usage_fee_for(@starts, @starts + 3.days + 1.hour)
+    assert_equal Money.new(6_00), item_pool.usage_fee_for(@starts, @starts + 3.days + 1.hour), "only the dates matter"
+  end
+
+  test "usage_fee_for counts from the end of the first day to the end of the last day" do
+    item_pool = build(:item_pool, periodic_fee: 2)
+    monday = Time.zone.parse("2026-12-07")
+    next_monday = Time.zone.parse("2026-12-14")
+
+    assert_equal Money.new(14_00), item_pool.usage_fee_for(monday.beginning_of_day, next_monday.end_of_day)
+
+    weekly = build(:item_pool, periodic_fee: 10, periodic_fee_period: 7)
+    assert_equal Money.new(10_00), weekly.usage_fee_for(monday.beginning_of_day, next_monday.end_of_day)
+  end
+
+  test "usage_fee_for isn't affected by daylight saving time" do
+    item_pool = build(:item_pool, periodic_fee: 10, periodic_fee_period: 7)
+
+    Time.use_zone("America/Chicago") do
+      # Clocks fall back on Sunday, November 1, 2026
+      starts = Time.zone.parse("2026-10-29").beginning_of_day
+      ends = Time.zone.parse("2026-11-05").end_of_day
+
+      assert_equal Money.new(10_00), item_pool.usage_fee_for(starts, ends)
+    end
   end
 
   test "usage_fee_for charges at least one period" do
@@ -240,7 +263,8 @@ class ItemPoolTest < ActiveSupport::TestCase
       ended_at: Time.zone.parse("2026-10-04 12:00"))
     reservation.valid? # moves ended_at to the end of the day
 
-    assert_equal Money.new(16_00), item_pool.usage_fee_for_reservation(reservation)
+    # October 2 to October 4 is 2 days
+    assert_equal Money.new(14_00), item_pool.usage_fee_for_reservation(reservation)
   end
 
   test "available_by_date counts the items that aren't reserved each day" do

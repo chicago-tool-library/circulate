@@ -23,6 +23,8 @@
     </tbody>
   </table>
 
+  <%= render "fees", item_pool: @item_pool, reservation: current_reservation, reservation_hold: @reservation_hold %>
+
   <%= render "availability_calendar", item_pool: @item_pool, calendar: @availability_calendar, month: @calendar_month, last_month: @last_calendar_month, reservation: current_reservation %>
 
   <h2>Reserve This Item</h2>

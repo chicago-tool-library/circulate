@@ -113,4 +113,44 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
       assert_select "#availability .navbar-primary", text: "December 2026"
     end
   end
+
+  test "doesn't show fees for a pool without them" do
+    get item_pool_url(create(:item_pool))
+
+    assert_select "h2", text: "Fees", count: 0
+  end
+
+  test "shows an item pool's fees" do
+    item_pool = create(:item_pool, usage_fee: 5, periodic_fee: 10, periodic_fee_period: 7)
+
+    get item_pool_url(item_pool)
+
+    assert_select ".item-pool-fees", text: /\$5\.00 to borrow each one, plus \$10\.00 per week\.\s+A partial week is charged as a full week\./
+  end
+
+  test "shows what a pool's fees would be for the current reservation" do
+    member = create(:verified_member_with_membership)
+    sign_in member.user
+    reservation = create(:reservation, member:)
+    item_pool = create(:item_pool, usage_fee: 5)
+    post account_current_reservation_url, params: {reservation_id: reservation.id}
+
+    get item_pool_url(item_pool)
+
+    assert_select ".item-pool-fees", text: /each one would cost \$5\.00/
+  end
+
+  test "shows what the items already reserved will cost" do
+    member = create(:verified_member_with_membership)
+    sign_in member.user
+    reservation = create(:reservation, member:)
+    item_pool = create(:item_pool, usage_fee: 5)
+    create_list(:reservable_item, 2, item_pool:)
+    create(:reservation_hold, reservation:, item_pool:, quantity: 2)
+    post account_current_reservation_url, params: {reservation_id: reservation.id}
+
+    get item_pool_url(item_pool)
+
+    assert_select ".item-pool-fees", text: /The 2 items you've reserved for #{reservation.name}.*will cost \$10\.00/m
+  end
 end
