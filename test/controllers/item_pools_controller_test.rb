@@ -153,4 +153,21 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".item-pool-fees", text: /The 2 items you've reserved for #{reservation.name}.*will cost \$10\.00/m
   end
+
+  test "doesn't offer submitted reservations for adding items" do
+    member = create(:verified_member_with_membership)
+    sign_in member.user
+    create(:reservation, member:, name: "Still planning")
+    create(:reservation, member:, name: "Already sent", status: "requested")
+
+    get item_pool_url(create(:item_pool, :unnumbered, unnumbered_count: 5))
+
+    assert_select "li", text: /Still planning/ do
+      assert_select "button", text: "Select"
+    end
+    assert_select "li", text: /Already sent/ do
+      assert_select "button", count: 0
+      assert_select ".text-muted", text: "Already submitted"
+    end
+  end
 end
