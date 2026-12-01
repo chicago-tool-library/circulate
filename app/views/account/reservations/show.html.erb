@@ -38,6 +38,7 @@
         <thead>
           <th>Item</th>
           <th>Quantity</th>
+          <th>Fee</th>
           <th></th>
         </thead>
         <tbody>
@@ -45,6 +46,7 @@
             <%= render partial: "account/reservations/reservation_holds/reservation_hold", locals: {reservation: @reservation, reservation_hold: reservation_hold, editable: @reservation.manager.can?(:request)} %>
           <% end %>
         </tbody>
+        <%= render partial: "account/reservations/reservation_holds/totals", locals: {reservation: @reservation} %>
       </table>
     </div>
   </div>

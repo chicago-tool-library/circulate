@@ -29,6 +29,11 @@ module ItemPoolsHelper
     end
   end
 
+  # A reservation fee for members, which reads "Free" rather than "$0.00"
+  def reservation_fee_amount(amount)
+    amount.zero? ? "Free" : amount.format
+  end
+
   # Explains how partial periods are charged, or nil when the fee isn't charged by period
   def item_pool_fee_period_note(item_pool)
     days = item_pool.periodic_fee_period

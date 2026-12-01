@@ -32,4 +32,9 @@ class ItemPoolsHelperTest < ActionView::TestCase
     assert_equal "A partial week is charged as a full week.", item_pool_fee_period_note(ItemPool.new(periodic_fee: 2, periodic_fee_period: 7))
     assert_equal "Each 10-day period you start is charged in full.", item_pool_fee_period_note(ItemPool.new(periodic_fee: 2, periodic_fee_period: 10))
   end
+
+  test "shows a zero reservation fee as free" do
+    assert_equal "Free", reservation_fee_amount(Money.new(0))
+    assert_equal "$12.50", reservation_fee_amount(Money.from_amount(12.50))
+  end
 end
