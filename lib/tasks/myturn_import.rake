@@ -71,8 +71,14 @@ namespace :myturn do
     ItemPool.delete_all
   end
 
+  # Imports from CSV_FILE if it's set, otherwise downloads the inventory export from MyTurn.
   task import: :environment do
-    path = ENV["CSV_FILE"]
+    rows = if ENV["CSV_FILE"].present?
+      CSV.foreach(ENV["CSV_FILE"], headers: true)
+    else
+      raise "Set CSV_FILE or MYTURN_USERNAME and MYTURN_PASSWORD" unless Myturn.configured?
+      CSV.parse(Myturn::Client.new.inventory_csv, headers: true)
+    end
     library = Library.find(ENV["LIBRARY_ID"])
     user = User.find_by!(email: ENV["AUTHOR"])
 
@@ -80,30 +86,108 @@ namespace :myturn do
     # (including "Available" or "Checked Out") is treated as active.
     myturn_status_to_circulate = ->(myturn_status) do
       case myturn_status.downcase
-      when /retired/ then "retired"
+      when /retired|disabled/ then "retired"
       when /missing|lost/ then "missing"
       when /maintenance|repair/ then "maintenance"
       else "active"
       end
     end
 
+    # Find the pool for a MyTurn item name, ignoring case so that "Sleeping bag" and
+    # "Sleeping Bag" share a pool. When spellings differ, the one already in title case wins.
+    # Names aren't titleized directly because that mangles names like "20L Pack" or "Pop-up Tent".
+    find_or_create_item_pool = ->(name) do
+      pools = ItemPool.where("LOWER(name) = ?", name.downcase).to_a
+      pool = pools.find { |p| p.name == p.name.titleize } || pools.first
+      if pool.nil?
+        ItemPool.create!(name:, creator: user)
+      elsif pool.name != name && name == name.titleize && pool.name != pool.name.titleize
+        pool.tap { |p| p.update!(name:) }
+      else
+        pool
+      end
+    end
+
+    # Categories come from config/myturn_categories.yml (or CATEGORIES_FILE); see the comments there.
+    category_config = YAML.load_file(ENV["CATEGORIES_FILE"].presence || Rails.root.join("config/myturn_categories.yml"))
+    name_patterns = category_config.fetch("name_patterns").map { |rule|
+      [Regexp.new(rule.fetch("pattern"), Regexp::IGNORECASE), rule.fetch("categories")]
+    }
+    unmapped_item_types = Hash.new(0)
+    created_categories = []
+    categorized_pool_ids = Set.new
+    categories_by_name = {}
+    misplaced_categories = []
+    top_category_name = category_config.fetch("top_category")
+
+    # Flatten the optional `categories` tree into {name => parent name}. Each level can be a
+    # list of names or a hash of name => children (nil for none).
+    category_parents = {}
+    collect_parents = ->(tree, parent_name) do
+      entries = tree.is_a?(Hash) ? tree : Array(tree).index_with(nil)
+      entries.each do |name, children|
+        raise "#{name} appears more than once in config/myturn_categories.yml categories" if category_parents.key?(name)
+        category_parents[name] = parent_name
+        collect_parents.call(children, name) if children
+      end
+    end
+    collect_parents.call(category_config["categories"], top_category_name)
+
+    # Find a category by name, creating it (and its parents) where the categories tree puts it,
+    # or under the top category if the tree doesn't mention it. Existing categories aren't moved.
+    find_or_create_category = ->(name) do
+      categories_by_name[name] ||= begin
+        parent_name = category_parents.fetch(name, top_category_name) unless name == top_category_name
+        if (category = Category.find_by(name:))
+          if category_parents.key?(name) && category.parent&.name != parent_name
+            misplaced_categories << "#{name} (under #{category.parent&.name || "nothing"}, not #{parent_name})"
+          end
+          category
+        else
+          parent = find_or_create_category.call(parent_name) if parent_name
+          Category.create!(name:, parent:).tap { |created| created_categories << created }
+        end
+      end
+    end
+
+    category_names_for = ->(pool_name, item_type) do
+      names = name_patterns.select { |pattern, _| pattern.match?(pool_name) }.flat_map(&:last)
+      if item_type && category_config.fetch("item_types").key?(item_type)
+        names += category_config.fetch("item_types").fetch(item_type)
+      elsif item_type
+        unmapped_item_types[item_type] += 1
+      end
+      names.uniq
+    end
+
+    add_categories = ->(item_pool, categories) do
+      (categories - item_pool.categories).each { |category| item_pool.categories << category }
+    end
+
     successful_imports = 0
+    imported_item_ids = []
     failed_imports = 0
     failures = []
     non_numeric_ids = 0
     statuses_seen = Hash.new(0)
 
-    CSV.foreach(path, headers: true) do |row|
-      item_number = begin
-        Integer(row["Item ID"])
-      rescue ArgumentError, TypeError
+    rows.each do |row|
+      # MyTurn IDs may have a letter prefix, like "B-3026"; the number after it becomes the
+      # item's number.
+      myturn_id = row["Item ID"].to_s.strip
+      match = myturn_id.match(/\A(?:[A-Za-z]+-)?(\d+)\z/)
+      unless match
         non_numeric_ids += 1
         next
       end
+      item_number = match[1].to_i
 
       myturn_status = row["Status(es)"].to_s.strip
       statuses_seen[myturn_status] += 1
       status = myturn_status_to_circulate.call(myturn_status)
+
+      # Blank and whitespace-only values are stored as nil
+      value = ->(column) { row[column].to_s.strip.presence }
 
       Audited.audit_class.as_user(user) do
         ActsAsTenant.with_tenant(library) do
@@ -111,12 +195,19 @@ namespace :myturn do
           # when its name changed in MyTurn.
           item = ReservableItem.find_or_initialize_by(number: item_number)
 
+          # Categories are created outside the row's transaction so that a failed row can't
+          # roll back a category that later rows will use
+          categories = category_names_for.call(row["Name"].to_s.strip, value.call("Item Type")).map(&find_or_create_category)
+
           ActiveRecord::Base.transaction do
-            item_pool = ItemPool.create_with(creator: user).find_or_create_by!(name: row["Name"].to_s.strip)
-            item_pool.update!(
-              description: row["Description"],
-              other_names: row["Keywords"]
-            )
+            item_pool = find_or_create_item_pool.call(row["Name"].to_s.strip)
+            # Every row for a pool repeats these, so a blank one shouldn't clear what's there
+            item_pool.update!({
+              description: value.call("Description"),
+              other_names: value.call("Keywords")
+            }.compact)
+            add_categories.call(item_pool, categories)
+            categorized_pool_ids << item_pool.id
 
             if item.new_record?
               item.creator = user
@@ -127,22 +218,25 @@ namespace :myturn do
 
             item.update!(
               item_pool:,
-              size: row["Size"],
-              brand: row["Manufacturer"],
-              model: row["Model"],
-              serial: row["Serial Number"],
-              purchase_price: Monetize.parse(row["Replacement Cost"].presence),
+              size: value.call("Size"),
+              brand: value.call("Manufacturer"),
+              model: value.call("Model"),
+              serial: value.call("Serial Number"),
+              # MyTurn exports "0.00" when no cost was entered
+              purchase_price: value.call("Replacement Cost")&.then { |cost| Monetize.parse(cost) }&.then { |price| price if price.positive? },
               myturn_metadata: {
-                image_url: row["Image"].presence&.chomp("|"),
-                dimensions: row["Dimensions (WxHxD)"].presence,
-                weight: row["Weight"].presence,
-                item_type: row["Item Type"].presence,
-                supplier: row["Source / Supplier"].presence
+                myturn_id:,
+                image_url: value.call("Image")&.chomp("|"),
+                dimensions: value.call("Dimensions (WxHxD)"),
+                weight: value.call("Weight"),
+                item_type: value.call("Item Type"),
+                supplier: value.call("Source / Supplier")
               }.compact
             )
           end
 
           successful_imports += 1
+          imported_item_ids << item.id
           if successful_imports % 100 == 0
             print(".")
             $stdout.flush
@@ -155,8 +249,59 @@ namespace :myturn do
       end
     end
 
-    puts "Imported #{successful_imports} items successfully. #{non_numeric_ids} had non-numeric Item IDs and were skipped. #{failed_imports} rows failed to import."
+    fallback_pools = Audited.audit_class.as_user(user) do
+      ActsAsTenant.with_tenant(library) do
+        ItemPool.where(id: categorized_pool_ids.to_a).where.missing(:categorizations).to_a.each do |item_pool|
+          add_categories.call(item_pool, [find_or_create_category.call(category_config.fetch("top_category"))])
+        end
+      end
+    end
+
+    # Images are downloaded last, so slow or failed downloads don't hold up the rest of the import.
+    # Items and pools that already have an image are left alone, so re-imports don't replace
+    # photos uploaded in Circulate.
+    downloader = Myturn::ImageDownloader.new
+    attached_images = 0
+    failed_image_urls = {}
+    attach_image = ->(record, url, label) do
+      # Don't retry a URL that already failed for another record
+      return if failed_image_urls.key?(url)
+
+      record.image.attach(downloader.blob_for(url))
+      attached_images += 1
+      if attached_images % 25 == 0
+        print(".")
+        $stdout.flush
+      end
+    rescue Myturn::ImageDownloader::Error => e
+      failed_image_urls[url] = "#{label}: couldn't download #{url} (#{e.message})"
+    end
+
+    Audited.audit_class.as_user(user) do
+      ActsAsTenant.with_tenant(library) do
+        ReservableItem.where(id: imported_item_ids).where.missing(:image_attachment).find_each do |item|
+          attach_image.call(item, item.image_url, "Item ID #{item.myturn_id}") if item.image_url.present?
+        end
+
+        # A pool uses the image most of its items share, or the lowest-numbered item's on a tie
+        ItemPool.where(id: categorized_pool_ids.to_a).where.missing(:image_attachment).includes(:reservable_items).find_each do |item_pool|
+          urls = item_pool.reservable_items.sort_by(&:number).filter_map(&:image_url)
+          next if urls.empty?
+          url = urls.tally.max_by { |candidate, count| [count, -urls.index(candidate)] }.first
+          attach_image.call(item_pool, url, "Item pool #{item_pool.name}")
+        end
+      end
+    end
+
+    puts
+    puts "Imported #{successful_imports} items successfully. #{non_numeric_ids} had unrecognized Item IDs and were skipped. #{failed_imports} rows failed to import."
     puts "MyTurn statuses seen: #{statuses_seen.map { |s, count| "#{s.presence || "(blank)"} (#{count}) => #{myturn_status_to_circulate.call(s)}" }.join(", ")}"
+    puts "#{fallback_pools.size} item pools matched no categories and were put in #{category_config.fetch("top_category")}: #{fallback_pools.map(&:name).sort.join(", ")}" if fallback_pools.any?
+    puts "Item types missing from config/myturn_categories.yml: #{unmapped_item_types.map { |type, count| "#{type} (#{count})" }.join(", ")}" if unmapped_item_types.any?
+    puts "Created categories: #{created_categories.map { |category| [category.parent&.name, category.name].compact.join(" > ") }.sort.join(", ")}" if created_categories.any?
+    puts "Attached #{attached_images} images from #{downloader.download_count} downloads. #{failed_image_urls.size} image downloads failed." if attached_images > 0 || failed_image_urls.any?
+    failed_image_urls.each_value { |failure| puts failure }
+    puts "Categories that already exist somewhere other than config/myturn_categories.yml says, and weren't moved: #{misplaced_categories.join(", ")}" if misplaced_categories.any?
     failures.each do |failure|
       puts failure
     end
