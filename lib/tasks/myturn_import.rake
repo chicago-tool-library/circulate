@@ -164,6 +164,23 @@ namespace :myturn do
       (categories - item_pool.categories).each { |category| item_pool.categories << category }
     end
 
+    # MyTurn's "Amount / Fee" column holds the fee for borrowing an item, like "[DAY:1.50]" (charged per
+    # day) or "[LOAN:5]" (charged once per loan). Returns the matching item pool fee attributes, or
+    # :unrecognized for anything else.
+    parse_fee = ->(text) do
+      match = text.to_s.match(/\A\[(DAY|LOAN):(\d+(?:\.\d+)?)\]\z/)
+      return :unrecognized unless match
+
+      amount = Money.from_amount(BigDecimal(match[2]))
+      if match[1] == "DAY"
+        {usage_fee: Money.new(0), periodic_fee: amount}
+      else
+        {usage_fee: amount, periodic_fee: Money.new(0)}
+      end
+    end
+    fees_by_pool_id = Hash.new { |hash, key| hash[key] = [] }
+    unrecognized_fees = Hash.new(0)
+
     successful_imports = 0
     imported_item_ids = []
     failed_imports = 0
@@ -199,8 +216,9 @@ namespace :myturn do
           # roll back a category that later rows will use
           categories = category_names_for.call(row["Name"].to_s.strip, value.call("Item Type")).map(&find_or_create_category)
 
+          row_pool = nil
           ActiveRecord::Base.transaction do
-            item_pool = find_or_create_item_pool.call(row["Name"].to_s.strip)
+            item_pool = row_pool = find_or_create_item_pool.call(row["Name"].to_s.strip)
             # Every row for a pool repeats these, so a blank one shouldn't clear what's there
             item_pool.update!({
               description: value.call("Description"),
@@ -237,6 +255,14 @@ namespace :myturn do
 
           successful_imports += 1
           imported_item_ids << item.id
+          if (fee_text = value.call("Amount / Fee"))
+            fee = parse_fee.call(fee_text)
+            if fee == :unrecognized
+              unrecognized_fees[fee_text] += 1
+            else
+              fees_by_pool_id[row_pool.id] << fee
+            end
+          end
           if successful_imports % 100 == 0
             print(".")
             $stdout.flush
@@ -253,6 +279,29 @@ namespace :myturn do
       ActsAsTenant.with_tenant(library) do
         ItemPool.where(id: categorized_pool_ids.to_a).where.missing(:categorizations).to_a.each do |item_pool|
           add_categories.call(item_pool, [find_or_create_category.call(category_config.fetch("top_category"))])
+        end
+      end
+    end
+
+    # MyTurn sets fees per item, but Circulate sets them per pool. A pool gets the fee most of its items
+    # share, or the higher fee when they're tied (a daily fee beats a per-loan fee of the same amount).
+    # Pools that already have a fee are left alone, so fees changed in Circulate survive a re-import.
+    pools_given_fees = []
+    pools_keeping_fees = []
+    pools_with_tied_fees = []
+    Audited.audit_class.as_user(user) do
+      ActsAsTenant.with_tenant(library) do
+        ItemPool.where(id: fees_by_pool_id.keys).find_each do |item_pool|
+          votes = fees_by_pool_id[item_pool.id].tally
+          fee, count = votes.max_by { |candidate, votes_for| [votes_for, candidate[:usage_fee] + candidate[:periodic_fee], candidate[:periodic_fee].positive? ? 1 : 0] }
+          pools_with_tied_fees << item_pool.name if votes.count { |_, votes_for| votes_for == count } > 1
+
+          if item_pool.usage_fee?
+            pools_keeping_fees << item_pool.name
+          elsif fee[:usage_fee].positive? || fee[:periodic_fee].positive?
+            item_pool.update!(**fee, periodic_fee_period: 1)
+            pools_given_fees << item_pool.name
+          end
         end
       end
     end
@@ -299,6 +348,9 @@ namespace :myturn do
     puts "#{fallback_pools.size} item pools matched no categories and were put in #{category_config.fetch("top_category")}: #{fallback_pools.map(&:name).sort.join(", ")}" if fallback_pools.any?
     puts "Item types missing from config/myturn_categories.yml: #{unmapped_item_types.map { |type, count| "#{type} (#{count})" }.join(", ")}" if unmapped_item_types.any?
     puts "Created categories: #{created_categories.map { |category| [category.parent&.name, category.name].compact.join(" > ") }.sort.join(", ")}" if created_categories.any?
+    puts "Set fees on #{pools_given_fees.size} item pools. #{pools_keeping_fees.size} already had fees and were left alone." if pools_given_fees.any? || pools_keeping_fees.any?
+    puts "Item pools whose items were tied between different fees in MyTurn (used the higher fee): #{pools_with_tied_fees.sort.join(", ")}" if pools_with_tied_fees.any?
+    puts "Unrecognized fees in MyTurn's Amount / Fee column (not imported): #{unrecognized_fees.map { |fee, count| "#{fee} (#{count})" }.join(", ")}" if unrecognized_fees.any?
     puts "Attached #{attached_images} images from #{downloader.download_count} downloads. #{failed_image_urls.size} image downloads failed." if attached_images > 0 || failed_image_urls.any?
     failed_image_urls.each_value { |failure| puts failure }
     puts "Categories that already exist somewhere other than config/myturn_categories.yml says, and weren't moved: #{misplaced_categories.join(", ")}" if misplaced_categories.any?

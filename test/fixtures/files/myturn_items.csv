@@ -1,10 +1,10 @@
-Item ID,Name,Description,Keywords,Size,Manufacturer,Model,Serial Number,Replacement Cost,Image,Dimensions (WxHxD),Weight,Item Type,Source / Supplier,Status(es)
-101,Tent,A 4-person tent,camping,4p,REI,Half Dome,SN1,$249.99,https://example.com/tent-a.jpg|,20x30x40,10 lb,Tent,REI,Available
-102,Tent ,A 4-person tent,camping,4p,REI,Half Dome,SN2,249.99,https://example.com/tent-b.jpg,,,,,In Repair
-103,Sleeping Bag,Warm bag,,,,,,,https://example.com/bag-a.jpg,,,,,Retired
-104,Lantern,,,,,,,,https://example.com/broken.jpg,,,,,Lost
-ABC,Stove,,,,,,,,,,,,,Available
-105,,Nameless,,,,,,,,,,,,Available
-B-106,Drill,,,,,,,,,,,,,Disabled
-B-107,sleeping bag,,,,, ,,0.00,https://example.com/bag-b.jpg,,,,,
-B-108,Sleeping bag,,,,,,,,https://example.com/bag-b.jpg,,,,,
+Item ID,Name,Description,Keywords,Size,Manufacturer,Model,Serial Number,Replacement Cost,Image,Dimensions (WxHxD),Weight,Item Type,Source / Supplier,Status(es),Amount / Fee
+101,Tent,A 4-person tent,camping,4p,REI,Half Dome,SN1,$249.99,https://example.com/tent-a.jpg|,20x30x40,10 lb,Tent,REI,Available,[DAY:2]
+102,Tent ,A 4-person tent,camping,4p,REI,Half Dome,SN2,249.99,https://example.com/tent-b.jpg,,,,,In Repair,[LOAN:2]
+103,Sleeping Bag,Warm bag,,,,,,,https://example.com/bag-a.jpg,,,,,Retired,[DAY:1]
+104,Lantern,,,,,,,,https://example.com/broken.jpg,,,,,Lost,[LOAN:3]
+ABC,Stove,,,,,,,,,,,,,Available,
+105,,Nameless,,,,,,,,,,,,Available,
+B-106,Drill,,,,,,,,,,,,,Disabled,[WEEK:5]
+B-107,sleeping bag,,,,, ,,0.00,https://example.com/bag-b.jpg,,,,,,[DAY:1.50]
+B-108,Sleeping bag,,,,,,,,https://example.com/bag-b.jpg,,,,,,[DAY:1.5]
