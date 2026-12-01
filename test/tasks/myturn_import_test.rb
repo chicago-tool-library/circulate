@@ -233,6 +233,40 @@ class MyturnImportTest < ActiveSupport::TestCase
     refute_includes @fetched_urls, "https://example.com/tent-a.jpg", "the second run doesn't download images again"
   end
 
+  test "imports fees onto item pools" do
+    out, _err = run_import
+
+    sleeping_bag = ItemPool.find_by!(name: "Sleeping Bag")
+    assert_equal Money.from_amount(1.50), sleeping_bag.periodic_fee, "uses the fee most items share"
+    assert_equal 1, sleeping_bag.periodic_fee_period
+    assert_equal Money.new(0), sleeping_bag.usage_fee
+
+    lantern = ItemPool.find_by!(name: "Lantern")
+    assert_equal Money.from_amount(3), lantern.usage_fee, "a per-loan fee is charged once"
+    assert_equal Money.new(0), lantern.periodic_fee
+
+    refute ItemPool.find_by!(name: "Drill").usage_fee?
+    assert_includes out, "Unrecognized fees in MyTurn's Amount / Fee column (not imported): [WEEK:5] (1)"
+  end
+
+  test "uses the higher fee when a pool's items are tied" do
+    out, _err = run_import
+
+    tent = ItemPool.find_by!(name: "Tent")
+    assert_equal Money.from_amount(2), tent.periodic_fee, "a daily fee beats a per-loan fee of the same amount"
+    assert_equal Money.new(0), tent.usage_fee
+    assert_includes out, "Item pools whose items were tied between different fees in MyTurn (used the higher fee): Tent"
+  end
+
+  test "doesn't change fees already set in Circulate" do
+    lantern = create(:item_pool, name: "Lantern", creator: @user, usage_fee: 10)
+
+    out, _err = run_import
+
+    assert_equal Money.from_amount(10), lantern.reload.usage_fee
+    assert_includes out, "Set fees on 2 item pools. 1 already had fees and were left alone."
+  end
+
   test "moves an existing item to the pool matching its MyTurn name" do
     old_pool = create(:item_pool, name: "Old Tent Name", creator: @user)
     existing = create(:reservable_item, item_pool: old_pool, number: 101, status: "pending", creator: @user)
