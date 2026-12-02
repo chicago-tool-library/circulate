@@ -23,7 +23,7 @@ class ItemPoolsController < ApplicationController
       item_pool_scope = item_pool_scope.where(id: ItemPool.ids_available_for_reservation(current_reservation))
     end
 
-    item_pool_scope = item_pool_scope.includes(:categories).with_attached_image.order("name ASC")
+    item_pool_scope = item_pool_scope.includes(:categories, :reservable_items).with_attached_image.order("name ASC")
 
     @pagy, @item_pools = pagy(item_pool_scope)
     @categories = CategoryNode.with_item_pools

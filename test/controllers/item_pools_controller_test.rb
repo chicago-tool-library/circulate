@@ -269,4 +269,35 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".empty-title", text: "Nothing is available for Camping trip"
   end
+
+  test "only shows members active items" do
+    item_pool = create(:item_pool)
+    active = create(:reservable_item, item_pool:)
+    inactive = %w[pending maintenance missing retired].map do |status|
+      create(:reservable_item, item_pool:, status:, retired_reason: ("broken" if status == "retired"))
+    end
+
+    get item_pool_url(item_pool)
+
+    assert_select "td", text: active.number.to_s
+    inactive.each do |item|
+      assert_select "td", text: item.number.to_s, count: 0
+      assert_select "td", text: ReservableItem::STATUS_NAMES[item.status], count: 0
+    end
+  end
+
+  test "only counts active items on the item pools list" do
+    category = create(:category, name: "Camping")
+    item_pool = create(:item_pool, name: "Tent", categories: [category])
+    create(:reservable_item, item_pool:)
+    %w[pending maintenance missing retired].each do |status|
+      create(:reservable_item, item_pool:, status:, retired_reason: ("broken" if status == "retired"))
+    end
+    CategoryNode.refresh
+
+    get item_pools_url
+
+    assert_select "#item-pool-#{item_pool.id} .item-info", text: /Tent\s+\(1\)/
+    assert_select ".tree-nav a", text: /Camping\W+\(1\)/
+  end
 end

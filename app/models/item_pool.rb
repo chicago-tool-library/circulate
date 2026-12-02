@@ -39,7 +39,7 @@ class ItemPool < ApplicationRecord
   # the number returned is how many a single reservation can claim.
   def max_reservable_quantity(per_reservation: false)
     total_items = if uniquely_numbered
-      reservable_items_count
+      lendable_item_count
     else
       unnumbered_count
     end
@@ -48,6 +48,22 @@ class ItemPool < ApplicationRecord
       (total_items * max_reservable_percent).floor
     else
       total_items
+    end
+  end
+
+  # How many items are in this pool, whatever their status
+  def item_count
+    uniquely_numbered ? reservable_items_count : unnumbered_count
+  end
+
+  # How many of this pool's numbered items can be lent out. Only active items can be; ones that are
+  # pending, in maintenance, missing, or retired aren't counted. Uses the loaded items when they've
+  # been preloaded, to avoid a query per pool.
+  def lendable_item_count
+    if association(:reservable_items).loaded?
+      reservable_items.count(&:active?)
+    else
+      reservable_items.active.count
     end
   end
 
@@ -98,7 +114,7 @@ class ItemPool < ApplicationRecord
       .pluck("item_pools.id", Arel.sql("COALESCE(SUM(reservation_holds.quantity), 0)"))
       .each { |id, reserved| most_reserved[id] = [most_reserved[id], reserved].max }
 
-    all.select { |item_pool| item_pool.max_reservable_quantity(per_reservation: true) - most_reserved[item_pool.id] > 0 }.map(&:id)
+    all.includes(:reservable_items).select { |item_pool| item_pool.max_reservable_quantity(per_reservation: true) - most_reserved[item_pool.id] > 0 }.map(&:id)
   end
 
   # Reservation holds for each day between starts and ends, for grouping and summing. Holds on the
