@@ -73,6 +73,29 @@ module Account
       assert_equal reservation, controller.send(:current_reservation)
     end
 
+    test "only lists the member's own upcoming reservations" do
+      mine = create(:reservation, member: @member)
+      theirs = other_members_reservation
+
+      get account_reservations_url
+
+      assert_response :success
+      assert_select "##{dom_id(mine)}"
+      assert_select "##{dom_id(theirs)}", count: 0
+    end
+
+    test "only lists the member's own past reservations" do
+      mine = create(:reservation, member: @member)
+      theirs = other_members_reservation
+      [mine, theirs].each { |reservation| reservation.update_columns(started_at: 10.days.ago, ended_at: 9.days.ago) }
+
+      get past_account_reservations_url
+
+      assert_response :success
+      assert_select "##{dom_id(mine)}"
+      assert_select "##{dom_id(theirs)}", count: 0
+    end
+
     # Each of these is a separate test because a not found response doesn't save the session,
     # which signs the user out for any later request in the same test.
     test "can't view another member's reservation" do
