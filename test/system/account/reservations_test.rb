@@ -147,7 +147,7 @@ module Account
       visit account_reservation_path(reservation)
 
       within_dom_id(tent_hold) do
-        assert_text "$10.00 each time you borrow one"
+        assert_selector "small", exact_text: "$10.00 each time you borrow one"
         assert_selector "td", exact_text: "$20.00"
       end
       within_dom_id(stove_hold) { assert_selector "td", exact_text: "Free" }
@@ -178,14 +178,28 @@ module Account
       click_on "Submit Reservation"
 
       assert_button "Submit for Review"
-      assert_fee_totals quantity: "2", fees: "$20.00"
+      assert_fee_totals quantity: "2", fees: "$20.00", panel: false
     end
 
-    def assert_fee_totals(quantity:, fees:)
+    test "seeing how partial periods are charged for an item" do
+      item_pool = create(:item_pool, :unnumbered, name: "Canoe", unnumbered_count: 5, periodic_fee: 15, periodic_fee_period: 7)
+      reservation = create(:reservation, member: @member)
+      reservation_hold = create(:reservation_hold, reservation:, item_pool:, quantity: 1)
+
+      visit account_reservation_path(reservation)
+
+      within_dom_id(reservation_hold) do
+        assert_selector "small", exact_text: "$15.00 per week, per item. A partial week is charged as a full week"
+      end
+    end
+
+    # The submission page doesn't have the summary panel
+    def assert_fee_totals(quantity:, fees:, panel: true)
       within "#reservation_holds_totals" do
         assert_selector "th:nth-child(2)", exact_text: quantity
         assert_selector "th:nth-child(3)", exact_text: fees
       end
+      assert_selector "li[title=fees]", exact_text: fees if panel
     end
 
     test "creating a reservation with errors" do

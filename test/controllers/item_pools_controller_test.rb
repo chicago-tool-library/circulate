@@ -125,7 +125,7 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
 
     get item_pool_url(item_pool)
 
-    assert_select ".item-pool-fees", text: /\$5\.00 to borrow each one, plus \$10\.00 per week\.\s+A partial week is charged as a full week\./
+    assert_select ".item-pool-fees", text: /\$5\.00 to borrow, plus \$10\.00 per week\.\s+A partial week is charged as a full week\./
   end
 
   test "shows what a pool's fees would be for the current reservation" do

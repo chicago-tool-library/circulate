@@ -13,7 +13,7 @@ module ItemPoolsHelper
   end
 
   # A plain-language description of what it costs to borrow one item from a pool, e.g.
-  # "$5.00 to borrow each one, plus $2.00 per day". Returns nil for pools without fees.
+  # "$5.00 to borrow, plus $2.00 per day". Returns nil for pools without fees.
   def item_pool_fee_description(item_pool)
     return unless item_pool.usage_fee?
 
@@ -21,11 +21,11 @@ module ItemPoolsHelper
     periodic_fee = "#{item_pool.periodic_fee.format} per #{fee_period_name(item_pool.periodic_fee_period)}" if item_pool.periodic_fee.positive?
 
     if usage_fee && periodic_fee
-      "#{usage_fee} to borrow each one, plus #{periodic_fee}"
+      "#{usage_fee} to borrow, plus #{periodic_fee}"
     elsif usage_fee
       "#{usage_fee} each time you borrow one"
     else
-      "#{periodic_fee} for each one you borrow"
+      "#{periodic_fee}, per item"
     end
   end
 
