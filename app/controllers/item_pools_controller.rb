@@ -24,9 +24,23 @@ class ItemPoolsController < ApplicationController
       @reservation_hold = current_reservation.hold_for_item_pool(@item_pool) || current_reservation.reservation_holds.new(item_pool: @item_pool)
     end
     @upcoming_reservations = current_member.reservations.upcoming if current_member
+    set_availability_calendar
   end
 
   private
+
+  # Members can look at availability from this month up to a year ahead
+  def set_availability_calendar
+    this_month = Time.zone.today.beginning_of_month
+    @last_calendar_month = this_month + 11.months
+    month = Date.strptime(params[:month], "%Y-%m") if params[:month].to_s.match?(/\A\d{4}-\d{2}\z/)
+    @calendar_month = (month || this_month).clamp(this_month, @last_calendar_month)
+
+    calendar = GroupLending::MonthCalendar.new({}, month: @calendar_month)
+    # Past days aren't shown, so there's no need to look them up
+    first_date = [calendar.first_date, Time.zone.today].max
+    @availability_calendar = GroupLending::MonthCalendar.new(@item_pool.available_by_date(first_date, calendar.last_date), month: @calendar_month)
+  end
 
   def set_item_pool
     @item_pool = ItemPool.find(params[:id])
