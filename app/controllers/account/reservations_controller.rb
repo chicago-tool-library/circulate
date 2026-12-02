@@ -6,12 +6,12 @@ module Account
     before_action :require_editable_reservation, only: %i[edit update]
 
     def index
-      reservations_scope = Reservation.includes(reservation_holds: :item_pool).upcoming
+      reservations_scope = current_member.reservations.includes(reservation_holds: :item_pool).upcoming
       @pagy, @reservations = pagy(reservations_scope, items: 50)
     end
 
     def past
-      reservations_scope = Reservation.includes(reservation_holds: :item_pool).past
+      reservations_scope = current_member.reservations.includes(reservation_holds: :item_pool).past
       @pagy, @reservations = pagy(reservations_scope, items: 50)
       render :index
     end
