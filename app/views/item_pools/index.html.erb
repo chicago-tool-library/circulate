@@ -24,7 +24,7 @@
           <% end %>
         </div>
         <% if current_reservation %>
-          <%= render "available_for_reservation_filter", reservation: current_reservation, filter_params: @filter_params %>
+          <%= render "available_for_reservation_filter", reservation: current_reservation, filter_params: @filter_params, enabled: @filter_available %>
         <% end %>
       </div>
 

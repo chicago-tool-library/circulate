@@ -5,6 +5,9 @@ class ItemPoolsController < ApplicationController
 
   def index
     @filter_params = params.permit(:category, :available).to_h.compact_blank.symbolize_keys
+    # The available filter is on unless it has been turned off, so only "off" is kept in links
+    @filter_available = @filter_params[:available] != "0"
+    @filter_params.delete(:available) if @filter_available
     item_pool_scope = ItemPool.all
 
     if params[:category]
@@ -15,7 +18,7 @@ class ItemPoolsController < ApplicationController
     end
 
     # Only offered while building a reservation, since that's what sets the dates
-    if @filter_params[:available] && current_reservation
+    if @filter_available && current_reservation
       @available_for_reservation = current_reservation
       item_pool_scope = item_pool_scope.where(id: ItemPool.ids_available_for_reservation(current_reservation))
     end
