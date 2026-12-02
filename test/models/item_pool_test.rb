@@ -242,4 +242,20 @@ class ItemPoolTest < ActiveSupport::TestCase
 
     assert_equal Money.new(16_00), item_pool.usage_fee_for_reservation(reservation)
   end
+
+  test "available_by_date counts the items that aren't reserved each day" do
+    travel_to Time.zone.parse("2026-12-09 12:00") do
+      item_pool = create(:item_pool)
+      create_list(:reservable_item, 2, item_pool:)
+      # Picked up December 9 and returned December 16
+      create(:reservation_hold, item_pool:, reservation: create(:reservation), quantity: 1)
+
+      available = item_pool.available_by_date(Date.new(2026, 12, 8), Date.new(2026, 12, 17))
+
+      assert_equal 2, available[Date.new(2026, 12, 8)]
+      assert_equal 1, available[Date.new(2026, 12, 9)]
+      assert_equal 1, available[Date.new(2026, 12, 16)]
+      assert_equal 2, available[Date.new(2026, 12, 17)]
+    end
+  end
 end
