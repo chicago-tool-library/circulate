@@ -13,13 +13,13 @@ class ItemPoolsHelperTest < ActionView::TestCase
   end
 
   test "describes a periodic fee" do
-    assert_equal "$2.00 per day for each one you borrow", item_pool_fee_description(ItemPool.new(periodic_fee: 2, periodic_fee_period: 1))
+    assert_equal "$2.00 per day, per item", item_pool_fee_description(ItemPool.new(periodic_fee: 2, periodic_fee_period: 1))
   end
 
   test "describes both fees" do
     item_pool = ItemPool.new(usage_fee: 5, periodic_fee: 10, periodic_fee_period: 7)
 
-    assert_equal "$5.00 to borrow each one, plus $10.00 per week", item_pool_fee_description(item_pool)
+    assert_equal "$5.00 to borrow, plus $10.00 per week", item_pool_fee_description(item_pool)
   end
 
   test "describes nothing for a pool without fees" do

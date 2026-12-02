@@ -6,3 +6,7 @@
     <%= render partial: "account/reservations/reservation_holds/totals", formats: [:html], locals: {reservation: @reservation} %>
   </template>
 </turbo-stream>
+
+<turbo-stream action="update" target="reservation_fee_total">
+  <template><%= reservation_fee_amount(@reservation.usage_fee_total) %></template>
+</turbo-stream>

@@ -22,6 +22,8 @@
             <%= icon_stat "download", reservation_event_datetime(@reservation.dropoff_event), title: "dropoff" %>
             <%= icon_stat "package", @reservation.item_quantity, title: "items" %>
             <%= icon_stat "check-circle", @reservation.status, title: "status" %>
+            <%# The amount is updated by turbo stream responses whenever a hold changes %>
+            <%= icon_stat "dollar-sign", tag.span(reservation_fee_amount(@reservation.usage_fee_total), id: "reservation_fee_total"), title: "fees" %>
           </ul>
         </div>
       </div>
