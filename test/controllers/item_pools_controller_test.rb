@@ -184,7 +184,7 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def book_up(item_pool)
-    create(:reservation_hold, reservation: create(:reservation), item_pool:, quantity: item_pool.reservable_items.count)
+    create(:reservation_hold, reservation: create(:reservation, :approved), item_pool:, quantity: item_pool.reservable_items.count)
   end
 
   test "filters to item pools available for the current reservation by default" do

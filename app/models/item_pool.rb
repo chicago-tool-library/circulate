@@ -118,10 +118,12 @@ class ItemPool < ApplicationRecord
   end
 
   # Reservation holds for each day between starts and ends, for grouping and summing. Holds on the
-  # ignored reservation aren't included.
+  # ignored reservation, and on reservations that don't hold items (pending and cancelled ones),
+  # aren't included.
   def self.reserved_by_day(starts, ends, ignored_reservation_id: nil)
     query = joins(reservation_holds: :reservation)
       .joins(sanitize_sql_array(["JOIN generate_series(?, ?, interval '1 day') d(the_day) ON the_day BETWEEN reservations.started_at AND reservations.ended_at", starts, ends]))
+      .where.not(reservations: {status: Reservation::STATUSES_NOT_HOLDING_ITEMS})
     query = query.where.not(reservations: {id: ignored_reservation_id}) if ignored_reservation_id
     query
   end
