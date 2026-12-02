@@ -147,7 +147,7 @@ module Account
       visit account_reservation_path(reservation)
 
       within_dom_id(tent_hold) do
-        assert_selector "small", exact_text: "$10.00 each time you borrow one"
+        assert_selector "small", exact_text: "$10.00 to borrow"
         assert_selector "td", exact_text: "$20.00"
       end
       within_dom_id(stove_hold) { assert_selector "td", exact_text: "Free" }

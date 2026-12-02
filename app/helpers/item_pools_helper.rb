@@ -23,7 +23,7 @@ module ItemPoolsHelper
     if usage_fee && periodic_fee
       "#{usage_fee} to borrow, plus #{periodic_fee}"
     elsif usage_fee
-      "#{usage_fee} each time you borrow one"
+      "#{usage_fee} to borrow"
     else
       "#{periodic_fee}, per item"
     end

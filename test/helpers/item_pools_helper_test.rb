@@ -9,7 +9,7 @@ class ItemPoolsHelperTest < ActionView::TestCase
   end
 
   test "describes a one-time fee" do
-    assert_equal "$5.00 each time you borrow one", item_pool_fee_description(ItemPool.new(usage_fee: 5))
+    assert_equal "$5.00 to borrow", item_pool_fee_description(ItemPool.new(usage_fee: 5))
   end
 
   test "describes a periodic fee" do
