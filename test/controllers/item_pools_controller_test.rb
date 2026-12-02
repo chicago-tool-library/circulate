@@ -170,4 +170,85 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
       assert_select ".text-muted", text: "Already submitted"
     end
   end
+
+  def sign_in_with_current_reservation
+    member = create(:verified_member_with_membership)
+    sign_in member.user
+    reservation = create(:reservation, member:, name: "Camping trip")
+    post account_current_reservation_url, params: {reservation_id: reservation.id}
+    reservation
+  end
+
+  def item_pool_with_items(name, count: 1)
+    create(:item_pool, name:).tap { |item_pool| create_list(:reservable_item, count, item_pool:) }
+  end
+
+  def book_up(item_pool)
+    create(:reservation_hold, reservation: create(:reservation), item_pool:, quantity: item_pool.reservable_items.count)
+  end
+
+  test "filters to item pools available for the current reservation" do
+    sign_in_with_current_reservation
+    available = item_pool_with_items("Tent")
+    booked = item_pool_with_items("Stove")
+    book_up(booked)
+
+    get item_pools_url(available: 1)
+
+    assert_select "#item-pool-#{available.id}"
+    assert_select "#item-pool-#{booked.id}", count: 0
+    assert_select "input[name=available][checked]"
+  end
+
+  test "shows every item pool when the filter is off" do
+    sign_in_with_current_reservation
+    available = item_pool_with_items("Tent")
+    booked = item_pool_with_items("Stove")
+    book_up(booked)
+
+    get item_pools_url
+
+    assert_select "#item-pool-#{available.id}"
+    assert_select "#item-pool-#{booked.id}"
+    assert_select "label.form-switch", text: /Only show items available for Camping trip/
+    assert_select "input[name=available][checked]", count: 0
+  end
+
+  test "only offers the filter while building a reservation" do
+    sign_in create(:verified_member_with_membership).user
+    booked = item_pool_with_items("Stove")
+    book_up(booked)
+
+    get item_pools_url(available: 1)
+
+    assert_select "#item-pool-#{booked.id}"
+    assert_select "input[name=available]", count: 0
+  end
+
+  test "combines the filter with a category, keeping it when changing categories" do
+    sign_in_with_current_reservation
+    camping = create(:category, name: "Camping")
+    cooking = create(:category, name: "Cooking")
+    available = item_pool_with_items("Tent").tap { |pool| pool.categories << camping }
+    booked = item_pool_with_items("Lantern").tap { |pool| pool.categories << camping }
+    book_up(booked)
+    item_pool_with_items("Stove").tap { |pool| pool.categories << cooking }
+
+    get item_pools_url(available: 1, category: camping.id)
+
+    assert_select "#item-pool-#{available.id}"
+    assert_select "#item-pool-#{booked.id}", count: 0
+    assert_select "input[type=hidden][name=category][value='#{camping.id}']"
+    assert_select ".tree-nav a[href*='available=1'][href*='category=#{cooking.id}']"
+    assert_select ".chip a.btn-clear[href='#{item_pools_path(available: 1)}']"
+  end
+
+  test "explains when nothing is available" do
+    sign_in_with_current_reservation
+    book_up(item_pool_with_items("Stove"))
+
+    get item_pools_url(available: 1)
+
+    assert_select ".empty-title", text: "Nothing is available for Camping trip"
+  end
 end

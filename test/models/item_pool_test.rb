@@ -282,4 +282,43 @@ class ItemPoolTest < ActiveSupport::TestCase
       assert_equal 2, available[Date.new(2026, 12, 17)]
     end
   end
+
+  test "ids_available_for_reservation matches available_for_reservation?" do
+    reservation = create(:reservation)
+    other_reservation = create(:reservation)
+    later_reservation = create(:reservation, started_at: 3.weeks.from_now, ended_at: 4.weeks.from_now)
+
+    free = create(:item_pool, name: "free")
+    create_list(:reservable_item, 2, item_pool: free)
+
+    fully_booked = create(:item_pool, name: "fully booked")
+    create(:reservable_item, item_pool: fully_booked)
+    create(:reservation_hold, reservation: other_reservation, item_pool: fully_booked)
+
+    partly_booked = create(:item_pool, name: "partly booked")
+    create_list(:reservable_item, 2, item_pool: partly_booked)
+    create(:reservation_hold, reservation: other_reservation, item_pool: partly_booked)
+
+    booked_later = create(:item_pool, name: "booked later")
+    create(:reservable_item, item_pool: booked_later)
+    create(:reservation_hold, reservation: later_reservation, item_pool: booked_later)
+
+    held_by_this_reservation = create(:item_pool, name: "held by this reservation")
+    create(:reservable_item, item_pool: held_by_this_reservation)
+    create(:reservation_hold, reservation:, item_pool: held_by_this_reservation)
+
+    unnumbered_booked = create(:item_pool, :unnumbered, name: "unnumbered booked", unnumbered_count: 3)
+    create(:reservation_hold, reservation: other_reservation, item_pool: unnumbered_booked, quantity: 3)
+
+    no_items = create(:item_pool, name: "no items")
+
+    pools = [free, fully_booked, partly_booked, booked_later, held_by_this_reservation, unnumbered_booked, no_items]
+    available_ids = ItemPool.ids_available_for_reservation(reservation)
+
+    assert_equal [free, partly_booked, booked_later, held_by_this_reservation].map(&:name).sort,
+      pools.select { |pool| available_ids.include?(pool.id) }.map(&:name).sort
+    pools.each do |pool|
+      assert_equal pool.available_for_reservation?(reservation), available_ids.include?(pool.id), pool.name
+    end
+  end
 end
