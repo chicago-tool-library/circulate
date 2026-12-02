@@ -321,4 +321,45 @@ class ItemPoolTest < ActiveSupport::TestCase
       assert_equal pool.available_for_reservation?(reservation), available_ids.include?(pool.id), pool.name
     end
   end
+
+  test "only active items count toward what can be reserved" do
+    item_pool = create(:item_pool)
+    create_list(:reservable_item, 2, item_pool:)
+    create(:reservable_item, item_pool:, status: "pending")
+    create(:reservable_item, item_pool:, status: "maintenance")
+    create(:reservable_item, item_pool:, status: "missing")
+    create(:reservable_item, item_pool:, status: "retired", retired_reason: "broken")
+
+    assert_equal 2, item_pool.reload.max_reservable_quantity
+    assert_equal 2, ItemPool.includes(:reservable_items).find(item_pool.id).max_reservable_quantity, "with preloaded items"
+    assert_equal 6, item_pool.item_count, "item_count includes every item"
+  end
+
+  test "items in maintenance can't be put on a reservation" do
+    item_pool = create(:item_pool)
+    create(:reservable_item, item_pool:)
+    create(:reservable_item, item_pool:, status: "maintenance")
+    reservation = create(:reservation)
+
+    refute build(:reservation_hold, reservation:, item_pool:, quantity: 2).valid?
+    assert build(:reservation_hold, reservation:, item_pool:, quantity: 1).valid?
+  end
+
+  test "a pool without active items isn't available" do
+    reservation = create(:reservation)
+    unavailable = %w[pending maintenance missing retired].map do |status|
+      create(:item_pool, name: status).tap do |item_pool|
+        create(:reservable_item, item_pool:, status:, retired_reason: ("broken" if status == "retired"))
+      end
+    end
+    active = create(:item_pool, name: "active")
+    create(:reservable_item, item_pool: active)
+
+    available_ids = ItemPool.ids_available_for_reservation(reservation)
+
+    assert_equal [active.id], available_ids & (unavailable + [active]).map(&:id)
+    (unavailable + [active]).each do |pool|
+      assert_equal pool.available_for_reservation?(reservation), available_ids.include?(pool.id), pool.name
+    end
+  end
 end

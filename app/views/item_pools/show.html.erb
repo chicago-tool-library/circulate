@@ -14,7 +14,8 @@
       <th></th>
     </thead>
     <tbody>
-      <% @item_pool.reservable_items.each do |reservable_item| %>
+      <%# Only active items can be reserved, so members don't see the others %>
+      <% @item_pool.reservable_items.select(&:active?).each do |reservable_item| %>
         <tr>
           <td><%= reservable_item.number %></td>
           <td><%= ReservableItem::STATUS_NAMES[reservable_item.status] %></td>
