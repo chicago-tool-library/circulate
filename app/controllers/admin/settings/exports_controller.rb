@@ -3,6 +3,15 @@ class Admin::Settings::ExportsController < Admin::BaseController
 
   before_action :require_admin
 
+  # ActionController::Live runs the before_actions on a separate thread. There,
+  # Devise's `throw :warden` for a signed-out visitor never reaches Warden and
+  # turns into a 500. Check sign-in on the request thread first so they get the
+  # usual redirect to sign in.
+  def process(name)
+    authenticate_user!
+    super
+  end
+
   def index
   end
 
