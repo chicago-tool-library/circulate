@@ -81,6 +81,11 @@ class Reservation < ApplicationRecord
     @manager ||= ReservationStateMachine.new(self)
   end
 
+  # Members can change a reservation's name, dates, and answers until they submit it
+  def editable_by_member?
+    status == "pending"
+  end
+
   def hold_for_item_pool(item_pool)
     reservation_holds.find { |rh| rh.item_pool == item_pool }
   end

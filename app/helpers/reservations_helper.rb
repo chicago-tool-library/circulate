@@ -48,6 +48,23 @@ module ReservationsHelper
     )
   end
 
+  # Classes for a day in an item pool's availability calendar. The reservation's dates are shown
+  # as a range.
+  def availability_calendar_day_class(day, reservation)
+    classes = ["calendar-date"]
+    classes << "prev-month" if day.previous_month?
+    classes << "next-month" if day.next_month?
+    if reservation
+      first_day, last_day = reservation.started_at.to_date, reservation.ended_at.to_date
+      if day.date.between?(first_day, last_day)
+        classes << "calendar-range"
+        classes << "range-start" if day.date == first_day
+        classes << "range-end" if day.date == last_day
+      end
+    end
+    classes.join(" ")
+  end
+
   def reservation_date_range(reservation)
     "#{reservation.started_at.to_fs(:month_day)} - #{reservation.ended_at.to_fs(:month_day)}"
   end

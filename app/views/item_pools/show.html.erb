@@ -23,6 +23,8 @@
     </tbody>
   </table>
 
+  <%= render "availability_calendar", item_pool: @item_pool, calendar: @availability_calendar, month: @calendar_month, last_month: @last_calendar_month, reservation: current_reservation %>
+
   <h2>Reserve This Item</h2>
 
   <div class="reserve-item-form">
@@ -65,7 +67,7 @@
             </li>
           <% end %>
         </ul>
-        <%= link_to "Create a New Reservation", new_account_reservation_path, class: "btn" %>
+        <%= link_to "Create a New Reservation", new_account_reservation_path(item_pool_id: @item_pool.id), class: "btn" %>
     </p>
     <% end %>
   </div>

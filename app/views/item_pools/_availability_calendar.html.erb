@@ -1,0 +1,52 @@
+<section id="availability" class="item-pool-availability">
+  <h2>Availability</h2>
+  <p>
+    Each day shows how many are available to reserve.
+    <% if reservation %>
+      The dates for <%= link_to reservation.name, account_reservation_path(reservation) %> are highlighted.
+    <% end %>
+  </p>
+
+  <div class="calendar calendar-lg">
+    <div class="calendar-nav navbar">
+      <% if month > Time.zone.today.beginning_of_month %>
+        <%= link_to item_pool_path(item_pool, month: month.prev_month.strftime("%Y-%m"), anchor: "availability"), class: "btn btn-action btn-link btn-lg", "aria-label": "Previous month" do %>
+          <i class="icon icon-arrow-left"></i>
+        <% end %>
+      <% else %>
+        <button class="btn btn-action btn-link btn-lg" disabled aria-label="Previous month"><i class="icon icon-arrow-left"></i></button>
+      <% end %>
+      <div class="navbar-primary"><%= calendar.title %></div>
+      <% if month < last_month %>
+        <%= link_to item_pool_path(item_pool, month: month.next_month.strftime("%Y-%m"), anchor: "availability"), class: "btn btn-action btn-link btn-lg", "aria-label": "Next month" do %>
+          <i class="icon icon-arrow-right"></i>
+        <% end %>
+      <% else %>
+        <button class="btn btn-action btn-link btn-lg" disabled aria-label="Next month"><i class="icon icon-arrow-right"></i></button>
+      <% end %>
+    </div>
+
+    <div class="calendar-container">
+      <div class="calendar-header">
+        <% %w[Sun Mon Tue Wed Thu Fri Sat].each do |day_name| %>
+          <div class="calendar-date"><%= day_name %></div>
+        <% end %>
+      </div>
+
+      <div class="calendar-body">
+        <% calendar.each_day do |day| %>
+          <%= tag.div class: availability_calendar_day_class(day, reservation), data: {date: day.date.to_s} do %>
+            <span class="date-item <%= "date-today" if day.today? %>" <%= "disabled" if day.past? %>><%= day.number %></span>
+            <% unless day.past? || day.data.nil? %>
+              <div class="calendar-events">
+                <div class="calendar-event text-center <%= day.data.zero? ? "text-error" : "text-success" %>" title="<%= day.data.zero? ? "None available" : "#{day.data} available" %>">
+                  <%= day.data %>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>
