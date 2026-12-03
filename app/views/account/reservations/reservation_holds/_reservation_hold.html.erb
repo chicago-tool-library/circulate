@@ -1,9 +1,15 @@
 <%= tag.tr id: dom_id(reservation_hold) do %>
   <td>
     <%= link_to reservation_hold.item_pool.name, item_pool_path(reservation_hold.item_pool) %>
+    <% if (fee_description = item_pool_fee_description(reservation_hold.item_pool)) %>
+      <br><small class="text-gray"><%= [fee_description, item_pool_fee_period_note(reservation_hold.item_pool)].compact.join(". ").delete_suffix(".") %></small>
+    <% end %>
   </td>
   <td>
     <%= reservation_hold.quantity %>
+  </td>
+  <td>
+    <%= reservation_fee_amount(reservation_hold.usage_fee) %>
   </td>
   <td>
     <% if local_assigns.key?(:editable) && !!editable %>

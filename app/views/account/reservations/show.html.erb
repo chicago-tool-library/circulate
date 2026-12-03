@@ -22,6 +22,8 @@
             <%= icon_stat "download", reservation_event_datetime(@reservation.dropoff_event), title: "dropoff" %>
             <%= icon_stat "package", @reservation.item_quantity, title: "items" %>
             <%= icon_stat "check-circle", @reservation.status, title: "status" %>
+            <%# The amount is updated by turbo stream responses whenever a hold changes %>
+            <%= icon_stat "dollar-sign", tag.span(reservation_fee_amount(@reservation.usage_fee_total), id: "reservation_fee_total"), title: "fees" %>
           </ul>
         </div>
       </div>
@@ -38,6 +40,7 @@
         <thead>
           <th>Item</th>
           <th>Quantity</th>
+          <th>Fee</th>
           <th></th>
         </thead>
         <tbody>
@@ -45,6 +48,7 @@
             <%= render partial: "account/reservations/reservation_holds/reservation_hold", locals: {reservation: @reservation, reservation_hold: reservation_hold, editable: @reservation.manager.can?(:request)} %>
           <% end %>
         </tbody>
+        <%= render partial: "account/reservations/reservation_holds/totals", locals: {reservation: @reservation} %>
       </table>
     </div>
   </div>

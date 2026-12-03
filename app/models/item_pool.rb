@@ -96,8 +96,13 @@ class ItemPool < ApplicationRecord
 
   # Return the fee for using one item from this pool between starts and ends. The usage fee is charged once,
   # and the periodic fee is charged for every started period, with a minimum of one period.
+  #
+  # Time is measured from the end of the first day to the end of the last day, so a Monday to Monday
+  # reservation is 7 days. That's the number of calendar days between the two dates, which (unlike
+  # subtracting times) isn't thrown off by daylight saving time changes.
   def usage_fee_for(starts, ends)
-    periods = ((ends - starts) / periodic_fee_period.days.to_f).ceil
+    days = (ends.to_date - starts.to_date).to_i
+    periods = (days / periodic_fee_period.to_f).ceil
     usage_fee + periodic_fee * [periods, 1].max
   end
 
