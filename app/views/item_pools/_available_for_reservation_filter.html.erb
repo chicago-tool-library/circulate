@@ -1,0 +1,12 @@
+<%# Lets a member building a reservation see only what they could add to it %>
+<div data-controller="item-filter">
+  <%= form_with url: item_pools_path, method: :get, local: true, html: {"data-item-filter-target": "form"} do |form| %>
+    <label class="form-switch">
+      <%# An unchecked box isn't submitted, so this turns the filter off, which is otherwise on %>
+      <%= hidden_field_tag :available, "0", id: nil %>
+      <%= check_box_tag :available, "1", enabled, role: "switch", data: {action: "click->item-filter#toggleAvailable"} %>
+      <i class="form-icon"></i> Only show items available for <%= reservation.name %> (<%= reservation_date_range(reservation) %>)
+    </label>
+    <%= hidden_field_tag :category, filter_params[:category] if filter_params[:category] %>
+  <% end %>
+</div>

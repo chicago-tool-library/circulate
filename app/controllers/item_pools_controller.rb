@@ -4,6 +4,10 @@ class ItemPoolsController < ApplicationController
   before_action :set_item_pool, only: :show
 
   def index
+    @filter_params = params.permit(:category, :available).to_h.compact_blank.symbolize_keys
+    # The available filter is on unless it has been turned off, so only "off" is kept in links
+    @filter_available = @filter_params[:available] != "0"
+    @filter_params.delete(:available) if @filter_available
     item_pool_scope = ItemPool.all
 
     if params[:category]
@@ -11,6 +15,12 @@ class ItemPoolsController < ApplicationController
       redirect_to(items_path, error: "Category not found") && return unless @category
 
       item_pool_scope = @category.item_pools
+    end
+
+    # Only offered while building a reservation, since that's what sets the dates
+    if @filter_available && current_reservation
+      @available_for_reservation = current_reservation
+      item_pool_scope = item_pool_scope.where(id: ItemPool.ids_available_for_reservation(current_reservation))
     end
 
     item_pool_scope = item_pool_scope.includes(:categories).with_attached_image.order("name ASC")
