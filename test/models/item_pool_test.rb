@@ -77,7 +77,7 @@ class ItemPoolTest < ActiveSupport::TestCase
     item_pool = reservable_item.item_pool
     2.times { create(:reservable_item, item_pool: item_pool) }
 
-    reservation = create(:reservation, started_at: @starts, ended_at: @ends)
+    reservation = create(:reservation, :approved, started_at: @starts, ended_at: @ends)
     create(:reservation_hold, reservation: reservation, item_pool: item_pool, quantity: 1)
 
     assert_equal 2, reservable_item.item_pool.max_available_between(@starts, @ends)
@@ -92,10 +92,10 @@ class ItemPoolTest < ActiveSupport::TestCase
     item_pool = reservable_item.item_pool
     2.times { create(:reservable_item, item_pool: item_pool) }
 
-    reservation1 = create(:reservation, started_at: @starts - 4.days, ended_at: @ends - 4.days)
+    reservation1 = create(:reservation, :approved, started_at: @starts - 4.days, ended_at: @ends - 4.days)
     create(:reservation_hold, reservation: reservation1, item_pool: item_pool, quantity: 1)
 
-    reservation2 = create(:reservation, started_at: @starts + 4.days, ended_at: @ends + 4.days)
+    reservation2 = create(:reservation, :approved, started_at: @starts + 4.days, ended_at: @ends + 4.days)
     create(:reservation_hold, reservation: reservation2, item_pool: item_pool, quantity: 1)
 
     assert_equal 2, reservable_item.item_pool.max_available_between(@starts, @ends)
@@ -110,10 +110,10 @@ class ItemPoolTest < ActiveSupport::TestCase
     item_pool = reservable_item.item_pool
     2.times { create(:reservable_item, item_pool: item_pool) }
 
-    reservation1 = create(:reservation, started_at: @starts - 2.days, ended_at: @ends - 2.days)
+    reservation1 = create(:reservation, :approved, started_at: @starts - 2.days, ended_at: @ends - 2.days)
     create(:reservation_hold, reservation: reservation1, item_pool: item_pool, quantity: 1)
 
-    reservation2 = create(:reservation, started_at: @starts + 2.days, ended_at: @ends + 2.days)
+    reservation2 = create(:reservation, :approved, started_at: @starts + 2.days, ended_at: @ends + 2.days)
     create(:reservation_hold, reservation: reservation2, item_pool: item_pool, quantity: 1)
 
     assert_equal 1, reservable_item.item_pool.max_available_between(@starts, @ends)
@@ -129,13 +129,13 @@ class ItemPoolTest < ActiveSupport::TestCase
     item_pool = reservable_item.item_pool
     2.times { create(:reservable_item, item_pool: item_pool) }
 
-    reservation1 = create(:reservation, started_at: @starts, ended_at: @starts.end_of_day + 2.days)
+    reservation1 = create(:reservation, :approved, started_at: @starts, ended_at: @starts.end_of_day + 2.days)
     create(:reservation_hold, reservation: reservation1, item_pool: item_pool, quantity: 1)
 
-    reservation2 = create(:reservation, started_at: @starts + 3.days, ended_at: @starts.end_of_day + 4.days)
+    reservation2 = create(:reservation, :approved, started_at: @starts + 3.days, ended_at: @starts.end_of_day + 4.days)
     create(:reservation_hold, reservation: reservation2, item_pool: item_pool, quantity: 1)
 
-    reservation3 = create(:reservation, started_at: @starts + 5.days, ended_at: @starts.end_of_day + 6.days)
+    reservation3 = create(:reservation, :approved, started_at: @starts + 5.days, ended_at: @starts.end_of_day + 6.days)
     create(:reservation_hold, reservation: reservation3, item_pool: item_pool, quantity: 1)
 
     assert_equal 2, reservable_item.item_pool.max_available_between(@starts, @ends)
@@ -151,13 +151,13 @@ class ItemPoolTest < ActiveSupport::TestCase
     item_pool = reservable_item.item_pool
     2.times { create(:reservable_item, item_pool: item_pool) }
 
-    reservation1 = create(:reservation, started_at: @starts, ended_at: @starts.end_of_day + 4.days)
+    reservation1 = create(:reservation, :approved, started_at: @starts, ended_at: @starts.end_of_day + 4.days)
     create(:reservation_hold, reservation: reservation1, item_pool: item_pool, quantity: 1)
 
-    reservation2 = create(:reservation, started_at: @starts + 3.days, ended_at: @starts.end_of_day + 4.days)
+    reservation2 = create(:reservation, :approved, started_at: @starts + 3.days, ended_at: @starts.end_of_day + 4.days)
     create(:reservation_hold, reservation: reservation2, item_pool: item_pool, quantity: 1)
 
-    reservation3 = create(:reservation, started_at: @starts + 5.days, ended_at: @starts.end_of_day + 6.days)
+    reservation3 = create(:reservation, :approved, started_at: @starts + 5.days, ended_at: @starts.end_of_day + 6.days)
     create(:reservation_hold, reservation: reservation3, item_pool: item_pool, quantity: 1)
 
     assert_equal 1, reservable_item.item_pool.max_available_between(@starts, @ends)
@@ -285,8 +285,8 @@ class ItemPoolTest < ActiveSupport::TestCase
 
   test "ids_available_for_reservation matches available_for_reservation?" do
     reservation = create(:reservation)
-    other_reservation = create(:reservation)
-    later_reservation = create(:reservation, started_at: 3.weeks.from_now, ended_at: 4.weeks.from_now)
+    other_reservation = create(:reservation, :approved)
+    later_reservation = create(:reservation, :approved, started_at: 3.weeks.from_now, ended_at: 4.weeks.from_now)
 
     free = create(:item_pool, name: "free")
     create_list(:reservable_item, 2, item_pool: free)
@@ -320,5 +320,60 @@ class ItemPoolTest < ActiveSupport::TestCase
     pools.each do |pool|
       assert_equal pool.available_for_reservation?(reservation), available_ids.include?(pool.id), pool.name
     end
+  end
+
+  test "only active items count toward what can be reserved" do
+    item_pool = create(:item_pool)
+    create_list(:reservable_item, 2, item_pool:)
+    create(:reservable_item, item_pool:, status: "pending")
+    create(:reservable_item, item_pool:, status: "maintenance")
+    create(:reservable_item, item_pool:, status: "missing")
+    create(:reservable_item, item_pool:, status: "retired", retired_reason: "broken")
+
+    assert_equal 2, item_pool.reload.max_reservable_quantity
+    assert_equal 2, ItemPool.includes(:reservable_items).find(item_pool.id).max_reservable_quantity, "with preloaded items"
+    assert_equal 6, item_pool.item_count, "item_count includes every item"
+  end
+
+  test "items in maintenance can't be put on a reservation" do
+    item_pool = create(:item_pool)
+    create(:reservable_item, item_pool:)
+    create(:reservable_item, item_pool:, status: "maintenance")
+    reservation = create(:reservation)
+
+    refute build(:reservation_hold, reservation:, item_pool:, quantity: 2).valid?
+    assert build(:reservation_hold, reservation:, item_pool:, quantity: 1).valid?
+  end
+
+  test "a pool without active items isn't available" do
+    reservation = create(:reservation)
+    unavailable = %w[pending maintenance missing retired].map do |status|
+      create(:item_pool, name: status).tap do |item_pool|
+        create(:reservable_item, item_pool:, status:, retired_reason: ("broken" if status == "retired"))
+      end
+    end
+    active = create(:item_pool, name: "active")
+    create(:reservable_item, item_pool: active)
+
+    available_ids = ItemPool.ids_available_for_reservation(reservation)
+
+    assert_equal [active.id], available_ids & (unavailable + [active]).map(&:id)
+    (unavailable + [active]).each do |pool|
+      assert_equal pool.available_for_reservation?(reservation), available_ids.include?(pool.id), pool.name
+    end
+  end
+
+  test "pending and cancelled reservations don't use up items" do
+    reservation = create(:reservation)
+    counted = {}
+    Reservation.statuses.keys.each do |status|
+      item_pool = create(:item_pool, name: status)
+      create(:reservable_item, item_pool:)
+      other_reservation = create(:reservation, status:)
+      create(:reservation_hold, reservation: other_reservation, item_pool:)
+      counted[status] = !item_pool.available_for_reservation?(reservation)
+    end
+
+    assert_equal %w[pending cancelled].sort, counted.reject { |_, used_up| used_up }.keys.sort
   end
 end

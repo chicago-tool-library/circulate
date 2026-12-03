@@ -14,6 +14,10 @@ class Reservation < ApplicationRecord
     cancelled: "cancelled"    # reservation cancelled
   }, instance_methods: false, validate: true
 
+  # Reservations in these statuses don't hold onto items: pending ones are still being put together
+  # by the member, and cancelled ones won't happen
+  STATUSES_NOT_HOLDING_ITEMS = %w[pending cancelled].freeze
+
   has_many :reservation_holds
   has_many :reservation_loans
   has_many :pending_reservation_items, -> { order({created_at: :asc}) }
