@@ -272,7 +272,7 @@ class ItemPoolTest < ActiveSupport::TestCase
       item_pool = create(:item_pool)
       create_list(:reservable_item, 2, item_pool:)
       # Picked up December 9 and returned December 16
-      create(:reservation_hold, item_pool:, reservation: create(:reservation), quantity: 1)
+      create(:reservation_hold, item_pool:, reservation: create(:reservation, :approved), quantity: 1)
 
       available = item_pool.available_by_date(Date.new(2026, 12, 8), Date.new(2026, 12, 17))
 

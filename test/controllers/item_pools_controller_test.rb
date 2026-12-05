@@ -64,7 +64,7 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
     on_december_9 do
       item_pool = create(:item_pool)
       create_list(:reservable_item, 2, item_pool:)
-      create(:reservation_hold, item_pool:, reservation: create(:reservation), quantity: 2)
+      create(:reservation_hold, item_pool:, reservation: create(:reservation, :approved), quantity: 2)
 
       get item_pool_url(item_pool)
 
