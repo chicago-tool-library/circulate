@@ -32,7 +32,7 @@ class ReservationDateValidator
   end
 
   def reservation_policies
-    (reservation.reservation_policies.presence || [default_reservation_policy]).to_a
+    (reservation.reservation_policies.order(:id).presence || [default_reservation_policy]).to_a
   end
 
   def errors
