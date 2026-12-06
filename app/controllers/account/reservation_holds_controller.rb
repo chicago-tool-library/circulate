@@ -18,7 +18,7 @@ module Account
       @reservation_hold = current_member.reservation_holds.find(params[:id])
       return if reservation_submitted?
 
-      if @reservation_hold.update(reservation_hold_params)
+      if @reservation_hold.update(reservation_hold_update_params)
         redirect_to item_pool_path(@reservation_hold.item_pool), success: "#{@reservation_hold.item_pool.name} reservation hold was updated."
       else
         redirect_to item_pool_path(@reservation_hold.item_pool), error: "#{@reservation_hold.item_pool.name} reservation hold could not be updated."
@@ -40,6 +40,12 @@ module Account
 
     def reservation_hold_params
       params.require(:reservation_hold).permit(:item_pool_id, :reservation_id, :quantity)
+    end
+
+    # Only the quantity can change, so a hold can't be moved onto another reservation or item pool,
+    # which would skip the checks on the hold's own reservation
+    def reservation_hold_update_params
+      params.require(:reservation_hold).permit(:quantity)
     end
 
     # Members can only change the items on a reservation until they submit it. Redirects and returns

@@ -44,6 +44,25 @@ module Account
         delete account_reservation_hold_url(hold)
       end
     end
+
+    test "only changes the quantity of an item" do
+      reservation = create(:reservation, member: @member)
+      hold = create(:reservation_hold, reservation:, item_pool: @item_pool, quantity: 1)
+      other_item_pool = create(:item_pool, :unnumbered, unnumbered_count: 5)
+      other_members_reservation = create(:reservation, member: create(:verified_member_with_membership))
+      submitted_reservation = create(:reservation, member: @member, status: "requested")
+
+      [other_members_reservation, submitted_reservation, create(:reservation, member: @member)].each do |other_reservation|
+        patch account_reservation_hold_url(hold), params: {reservation_hold: {reservation_id: other_reservation.id, item_pool_id: other_item_pool.id, quantity: 2}}
+
+        hold.reload
+        assert_equal reservation, hold.reservation
+        assert_equal @item_pool, hold.item_pool
+        assert_equal 2, hold.quantity
+      end
+      assert_empty other_members_reservation.reservation_holds
+      assert_empty submitted_reservation.reservation_holds
+    end
   end
 
   module Reservations
