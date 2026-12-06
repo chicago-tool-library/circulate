@@ -52,6 +52,18 @@ module Admin
       assert_redirected_to root_url
     end
 
+    # Exports streams with ActionController::Live, which used to turn the
+    # sign-in redirect into a 500 because Devise's check ran on Live's own thread.
+    test "signed-out visitors are sent to sign in from exports" do
+      with_live_threads(Admin::Settings::ExportsController) do
+        get admin_settings_exports_url
+        assert_redirected_to new_user_session_url
+
+        post members_admin_settings_exports_url
+        assert_redirected_to new_user_session_url
+      end
+    end
+
     test "admins can open the admin-only settings pages" do
       sign_in create(:admin_user)
 
@@ -64,6 +76,17 @@ module Admin
         get url
         assert_response :success, "expected admin to reach #{url}"
       end
+    end
+
+    private
+
+    # Rails runs Live actions inline during tests. Put back the real thread,
+    # as in production, for the duration of the block.
+    def with_live_threads(controller)
+      controller.alias_method :new_controller_thread, :original_new_controller_thread
+      yield
+    ensure
+      controller.remove_method :new_controller_thread
     end
   end
 end
