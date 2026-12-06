@@ -29,11 +29,11 @@
         mkShell ({
             buildInputs = [
               ruby
-              nodejs_20
+              nodejs_26
 
               # Make sure yarn uses the version-specific node package specified
               # above
-              (yarn.override {nodejs = nodejs_20;})
+              (yarn.override {nodejs = nodejs_26;})
 
               # needed to build pg gem, even though we'll run the db from Docker
               postgresql_18

@@ -64,7 +64,7 @@ module Account
 
     test "viewing a reservation" do
       Time.use_zone("America/Chicago") do
-        reservation = create(:reservation, started_at: 3.days.ago, ended_at: 3.days.from_now)
+        reservation = create(:reservation, started_at: 3.days.ago.at_noon, ended_at: 3.days.from_now.at_noon)
 
         visit account_reservation_url(reservation)
 
