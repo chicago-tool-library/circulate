@@ -229,4 +229,13 @@ class ItemsHelperTest < ActionView::TestCase
       assert_includes result, ["Missing (misplaced; unable to loan)", "missing"]
     end
   end
+
+  class ItemRetiredReasonOptionsTest < ItemsHelperTest
+    test "doesn't offer the unknown reason" do
+      reasons = item_retired_reason_options.map(&:second)
+
+      assert_includes reasons, "broken"
+      refute_includes reasons, "unknown"
+    end
+  end
 end

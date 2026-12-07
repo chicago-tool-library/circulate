@@ -13,7 +13,7 @@ class ReservableItem < ApplicationRecord
     to: :item_pool
 
   store_accessor :myturn_metadata,
-    :image_url, :dimensions, :weight, :item_type, :supplier
+    :myturn_id, :image_url, :dimensions, :weight, :item_type, :supplier
 
   enum :power_source, {
     solar: "solar",
@@ -34,13 +34,4 @@ class ReservableItem < ApplicationRecord
   monetize :purchase_price_cents,
     allow_nil: true,
     disable_validation: true
-
-  def import_myturn_image
-    return if myturn_metadata["image_url"].blank?
-
-    url = URI.parse(myturn_metadata["image_url"])
-    filename = File.basename(url.path)
-    downloaded_image = url.open
-    image.attach(io: downloaded_image, filename:)
-  end
 end

@@ -1,0 +1,84 @@
+# Categories assigned to item pools by `rails myturn:import`. Categories are matched to existing
+# Circulate categories by exact name; any that don't exist yet are created under top_category.
+# The import reports created categories and any MyTurn item types missing from this file.
+# Categories are only ever added to a pool, never removed, so changes made by hand in Circulate
+# survive a re-import.
+
+# Pools that don't match anything below go here, and missing categories are created under it.
+# If it doesn't exist either, it's created as a top-level category.
+top_category: Camping & Outdoors
+
+# Optional: where categories that don't exist yet are created, nested under top_category. Each
+# level is either a list of names or a hash of name => children (leave children empty for none).
+# Categories not listed here are created directly under top_category. Existing categories are
+# never moved; the import reports any that are somewhere other than this says.
+#
+# For example:
+#   categories:
+#     Cooking:
+#       - Stoves
+#       - Cookware & Utensils
+#     Sleeping:
+#       Sleeping Bags:
+#       Sleeping Pads & Mattresses:
+#         - Cots
+categories:
+
+# MyTurn "Item Type" => Circulate categories
+item_types:
+  "3-Season Sleeping Bags": [Sleeping Bags]
+  "Air Mattress Sleeping Pads": [Sleeping Pads & Mattresses]
+  "Bear Canisters": [Coolers & Dry Boxes]
+  "Camp Stoves": [Cookware & Utensils]
+  "Camping & Hiking": [] # too broad; name_patterns below sort these out
+  "Camping & Hiking Storage": [Coolers & Dry Boxes]
+  "Camping Chairs": [Chairs & Stools]
+  "Camping Coolers": [Coolers & Dry Boxes]
+  "Camping Furniture": [Sleeping Pads & Mattresses] # folding cots
+  "Camping Hammocks": []
+  "Camping Lanterns": [Camp Lights & Flashlights]
+  "Camping Tables": [Folding Tables]
+  "Camping Tarps": [Shelters & Sunshades]
+  "Canister Stoves": [Cookware & Utensils]
+  "Compasses (navigation)": []
+  "Flashlights": [Camp Lights & Flashlights]
+  "Headlamps": [Camp Lights & Flashlights]
+  "Hiking Backpacks": [Backpacks]
+  "Liquid Fuel Stoves": [Cookware & Utensils]
+  "Outdoor Showers": []
+  "Sleeping Bags": [Sleeping Bags]
+  "Sleeping Pads": [Sleeping Pads & Mattresses]
+  "Telescopes & Binoculars": []
+  "Tents": [Tents]
+  "Two Burner Camp Stoves": [Cookware & Utensils]
+  "Water Bottles": [Cookware & Utensils]
+  "Winter Traction Devices": []
+
+# Case-insensitive regular expressions matched against the pool name, in addition to item types
+name_patterns:
+  - pattern: '\btents?\b'
+    categories: [Tents]
+  - pattern: 'shelter|canopy|screen house|\btarp'
+    categories: [Shelters & Sunshades]
+  - pattern: 'sleeping bag'
+    categories: [Sleeping Bags]
+  - pattern: 'sleeping pad|air mattress|\bcot\b|pillow|air pump|hand pump'
+    categories: [Sleeping Pads & Mattresses]
+  - pattern: 'chair|stool|bench'
+    categories: [Chairs & Stools]
+  - pattern: 'cooler|dry box'
+    categories: [Coolers & Dry Boxes]
+  - pattern: 'headlamp|flashlight|lantern'
+    categories: [Camp Lights & Flashlights]
+  - pattern: 'stove|jetboil|mess kit|cookware|kettle|\bpot\b|\bmug\b|bowl|utensil|tableware|spatula|spoon|tongs|skewer|roasting stick|toaster|french press|coffee maker|wash basin|water (bottle|container|filter)'
+    categories: [Cookware & Utensils]
+  - pattern: 'flint|lighter'
+    categories: [Fire Starting]
+  - pattern: 'hatchet'
+    categories: [Fire Starting, Axes & Hatchets]
+  - pattern: 'fishing'
+    categories: [Fishing]
+  - pattern: 'pocket knife|multitool'
+    categories: [Knives & Blades]
+  - pattern: 'shovel'
+    categories: [Shovels]
