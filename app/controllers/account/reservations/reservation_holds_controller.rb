@@ -2,6 +2,7 @@ module Account
   module Reservations
     class ReservationHoldsController < BaseController
       before_action :set_reservation_hold, except: :create
+      before_action :require_editable_reservation, except: :show
 
       def show
         render_turbo_response :show
@@ -38,6 +39,13 @@ module Account
       end
 
       private
+
+      # Members can only change the items on a reservation until they submit it
+      def require_editable_reservation
+        unless @reservation.editable_by_member?
+          redirect_to account_reservation_path(@reservation), status: :see_other, error: "This reservation has already been submitted, so its items can't be changed."
+        end
+      end
 
       def set_reservation_hold
         @reservation_hold = @reservation.reservation_holds.find(params[:id])

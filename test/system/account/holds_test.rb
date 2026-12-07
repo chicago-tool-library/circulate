@@ -17,9 +17,8 @@ module Account
 
       assert_difference("Hold.count", 1) do
         click_on "Place a hold"
+        assert_text "Hold placed."
       end
-
-      assert_text "Hold placed."
 
       hold = Hold.first!
 
@@ -92,9 +91,8 @@ module Account
 
       assert_difference("Hold.count", 1) do
         click_on "Place a hold"
+        assert_text "Hold placed."
       end
-
-      assert_text "Hold placed."
 
       hold = Hold.first!
 

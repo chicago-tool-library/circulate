@@ -23,8 +23,9 @@ class AdminSearchesTest < ApplicationSystemTestCase
   end
 
   test "lists an item by number (exact by default)" do
-    item = create(:item)
-    other_item = create(:item)
+    # Names without numbers in them, so the fuzzy name search can't match the number query
+    item = create(:item, name: "Hammer")
+    other_item = create(:item, name: "Wrench")
 
     visit admin_dashboard_path
     fill_in "query", with: "#{item.number}\n"

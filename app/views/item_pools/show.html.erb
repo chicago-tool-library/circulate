@@ -59,6 +59,8 @@
               <%= reservation.name %> (<%= reservation_date_range(reservation) %>)
               <% if reservation_hold = reservation.hold_for_item_pool(@item_pool) %>
                 <strong>includes <%= reservation_hold.quantity %> of this item</strong>
+              <% elsif !reservation.editable_by_member? %>
+                <span class="text-muted">Already submitted</span>
               <% else %>
                 <% if @item_pool.available_for_reservation?(reservation) %>
                   <%= button_to "Select", account_current_reservation_path(reservation_id: reservation, item_pool_id: @item_pool.id), class: "btn btn-sm" %>
