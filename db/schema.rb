@@ -17,7 +17,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
-  create_enum "adjustment_kind", ["fine", "membership", "donation", "payment"]
+  create_enum "adjustment_kind", ["fine", "membership", "donation", "payment", "usage_fee"]
   create_enum "adjustment_source", ["cash", "square", "forgiveness"]
   create_enum "answer_type", ["text", "integer"]
   create_enum "borrow_policy_approval_status", ["approved", "rejected", "requested", "revoked"]
