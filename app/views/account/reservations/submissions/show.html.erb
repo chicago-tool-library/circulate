@@ -23,12 +23,15 @@
         <thead>
           <th>Item</th>
           <th>Quantity</th>
+          <th>Fee</th>
+          <th></th>
         </thead>
         <tbody>
           <% @reservation.reservation_holds.each do |reservation_hold| %>
             <%= render partial: "account/reservations/reservation_holds/reservation_hold", locals: {reservation: @reservation, reservation_hold: reservation_hold} %>
           <% end %>
         </tbody>
+        <%= render partial: "account/reservations/reservation_holds/totals", locals: {reservation: @reservation} %>
       </table>
     </div>
     <div>

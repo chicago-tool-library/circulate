@@ -137,6 +137,71 @@ module Account
       refute ReservationHold.exists?(reservation_id: reservation.id)
     end
 
+    test "viewing the fees for a reservation" do
+      tent_pool = create(:item_pool, :unnumbered, name: "Tent", unnumbered_count: 5, usage_fee: 10)
+      stove_pool = create(:item_pool, :unnumbered, name: "Stove", unnumbered_count: 5)
+      reservation = create(:reservation, member: @member)
+      tent_hold = create(:reservation_hold, reservation:, item_pool: tent_pool, quantity: 2)
+      stove_hold = create(:reservation_hold, reservation:, item_pool: stove_pool, quantity: 1)
+
+      visit account_reservation_path(reservation)
+
+      within_dom_id(tent_hold) do
+        assert_selector "small", exact_text: "$10.00 to borrow"
+        assert_selector "td", exact_text: "$20.00"
+      end
+      within_dom_id(stove_hold) { assert_selector "td", exact_text: "Free" }
+      assert_fee_totals quantity: "3", fees: "$20.00"
+
+      within_dom_id(tent_hold) do
+        click_on "Edit"
+        fill_in "Quantity", with: 3
+        click_on "Update"
+      end
+      within_dom_id(tent_hold) { assert_selector "td", exact_text: "$30.00" }
+      assert_fee_totals quantity: "4", fees: "$30.00"
+
+      within_dom_id(tent_hold) do
+        click_on "Edit"
+        click_on "Remove"
+      end
+      refute_selector "##{dom_id(tent_hold)}"
+      assert_fee_totals quantity: "1", fees: "Free"
+    end
+
+    test "seeing the total fees before submitting a reservation" do
+      tent_pool = create(:item_pool, :unnumbered, name: "Tent", unnumbered_count: 5, usage_fee: 10)
+      reservation = create(:reservation, member: @member)
+      create(:reservation_hold, reservation:, item_pool: tent_pool, quantity: 2)
+
+      visit account_reservation_path(reservation)
+      click_on "Submit Reservation"
+
+      assert_button "Submit for Review"
+      assert_fee_totals quantity: "2", fees: "$20.00", panel: false
+    end
+
+    test "seeing how partial periods are charged for an item" do
+      item_pool = create(:item_pool, :unnumbered, name: "Canoe", unnumbered_count: 5, periodic_fee: 15, periodic_fee_period: 7)
+      reservation = create(:reservation, member: @member)
+      reservation_hold = create(:reservation_hold, reservation:, item_pool:, quantity: 1)
+
+      visit account_reservation_path(reservation)
+
+      within_dom_id(reservation_hold) do
+        assert_selector "small", exact_text: "$15.00 per week, per item. A partial week is charged as a full week"
+      end
+    end
+
+    # The submission page doesn't have the summary panel
+    def assert_fee_totals(quantity:, fees:, panel: true)
+      within "#reservation_holds_totals" do
+        assert_selector "th:nth-child(2)", exact_text: quantity
+        assert_selector "th:nth-child(3)", exact_text: fees
+      end
+      assert_selector "li[title=fees]", exact_text: fees if panel
+    end
+
     test "creating a reservation with errors" do
       visit new_account_reservation_path
       fill_in "Name", with: ""
