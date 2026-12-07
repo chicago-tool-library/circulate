@@ -20,6 +20,18 @@ class AdminItemPoolsTest < ApplicationSystemTestCase
     end
   end
 
+  test "listing item pools counts every item, whatever its status" do
+    item_pool = create(:item_pool, name: "Tent")
+    create(:reservable_item, item_pool:)
+    %w[pending maintenance missing retired].each do |status|
+      create(:reservable_item, item_pool:, status:, retired_reason: ("broken" if status == "retired"))
+    end
+
+    visit admin_item_pools_path
+
+    assert_selector ".items-table-name", text: /Tent\s+5 items/
+  end
+
   test "listing item pools with images" do
     item_pool = create(:item_pool, :with_image)
 

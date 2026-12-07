@@ -25,6 +25,11 @@ class CategoryNode < ApplicationRecord
     tree_reservable_item_counts.values_at("active", "maintenance").sum
   end
 
+  # Members only see items that can be lent out, which are the active ones
+  def active_reservable_items_count
+    tree_reservable_item_counts["active"].to_i
+  end
+
   # used for dom_class and other view-level helpers
   def model_name
     ActiveModel::Name.new(Category)
