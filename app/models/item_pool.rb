@@ -90,6 +90,26 @@ class ItemPool < ApplicationRecord
     max_reservable_for_reservation(reservation) > 0
   end
 
+  # The ids of item pools that are available_for_reservation?, worked out for every pool at once
+  def self.ids_available_for_reservation(reservation)
+    most_reserved = Hash.new(0)
+    reserved_by_day(reservation.pickup_event.start, reservation.dropoff_event.finish, ignored_reservation_id: reservation.id)
+      .group("item_pools.id", "the_day")
+      .pluck("item_pools.id", Arel.sql("COALESCE(SUM(reservation_holds.quantity), 0)"))
+      .each { |id, reserved| most_reserved[id] = [most_reserved[id], reserved].max }
+
+    all.select { |item_pool| item_pool.max_reservable_quantity(per_reservation: true) - most_reserved[item_pool.id] > 0 }.map(&:id)
+  end
+
+  # Reservation holds for each day between starts and ends, for grouping and summing. Holds on the
+  # ignored reservation aren't included.
+  def self.reserved_by_day(starts, ends, ignored_reservation_id: nil)
+    query = joins(reservation_holds: :reservation)
+      .joins(sanitize_sql_array(["JOIN generate_series(?, ?, interval '1 day') d(the_day) ON the_day BETWEEN reservations.started_at AND reservations.ended_at", starts, ends]))
+    query = query.where.not(reservations: {id: ignored_reservation_id}) if ignored_reservation_id
+    query
+  end
+
   def usage_fee?
     usage_fee.positive? || periodic_fee.positive?
   end
@@ -115,16 +135,10 @@ class ItemPool < ApplicationRecord
   # Return a Hash of date => total reservations for the given range.
   # If ignored_reservation_id is provided, it will not be included in the totals.
   def sum_reservations_by_day(starts, ends, ignored_reservation_id: nil)
-    query = self.class
-      .joins(reservation_holds: :reservation)
-      .joins(self.class.sanitize_sql_array(["JOIN generate_series(?, ?, interval '1 day') d(the_day) ON the_day BETWEEN reservations.started_at AND reservations.ended_at", starts, ends]))
+    query = self.class.reserved_by_day(starts, ends, ignored_reservation_id:)
       .where(item_pools: {id: id})
       .group("the_day")
       .order("the_day ASC")
-
-    if ignored_reservation_id
-      query = query.where.not(reservations: {id: ignored_reservation_id})
-    end
 
     {}.tap do |hash|
       query.pluck("the_day", Arel.sql("COALESCE(SUM(reservation_holds.quantity), 0)")).each do |day, reserved|
