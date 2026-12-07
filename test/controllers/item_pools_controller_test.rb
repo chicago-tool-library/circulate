@@ -48,4 +48,69 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
     get item_pool_url(item_pool)
     assert_select "a[href='#{new_user_session_path}']", count: 0
   end
+
+  def calendar_day(date)
+    "#availability [data-date='#{date}']"
+  end
+
+  # Requests run in the library's time zone, so reservations are set up in it too
+  def on_december_9(&block)
+    Time.use_zone("America/Chicago") do
+      travel_to(Time.zone.parse("2026-12-09 12:00"), &block)
+    end
+  end
+
+  test "shows how many items are available each day" do
+    on_december_9 do
+      item_pool = create(:item_pool)
+      create_list(:reservable_item, 2, item_pool:)
+      create(:reservation_hold, item_pool:, reservation: create(:reservation), quantity: 2)
+
+      get item_pool_url(item_pool)
+
+      assert_select "#availability .navbar-primary", text: "December 2026"
+      assert_select "#{calendar_day("2026-12-10")} .calendar-event.text-error[title='None available']", text: "0"
+      assert_select "#{calendar_day("2026-12-20")} .calendar-event.text-success[title='2 available']", text: "2"
+      assert_select "#{calendar_day("2026-12-08")} .calendar-event", count: 0, message: "past days aren't shown"
+    end
+  end
+
+  test "highlights the current reservation on the calendar" do
+    on_december_9 do
+      member = create(:verified_member_with_membership)
+      sign_in member.user
+      reservation = create(:reservation, member:, name: "Camping trip")
+      post account_current_reservation_url, params: {reservation_id: reservation.id}
+
+      get item_pool_url(create(:item_pool))
+
+      assert_select "#availability p", text: /The dates for Camping trip are highlighted/
+      assert_select "#{calendar_day("2026-12-09")}.calendar-range.range-start"
+      assert_select "#{calendar_day("2026-12-12")}.calendar-range"
+      assert_select "#{calendar_day("2026-12-16")}.calendar-range.range-end"
+      assert_select "#{calendar_day("2026-12-17")}.calendar-range", count: 0
+    end
+  end
+
+  test "moves between months, from this month to a year ahead" do
+    on_december_9 do
+      item_pool = create(:item_pool)
+
+      get item_pool_url(item_pool, month: "2027-03")
+      assert_select "#availability .navbar-primary", text: "March 2027"
+      assert_select "a[aria-label='Previous month'][href*='month=2027-02']"
+      assert_select "a[aria-label='Next month'][href*='month=2027-04']"
+
+      get item_pool_url(item_pool, month: "2026-06")
+      assert_select "#availability .navbar-primary", text: "December 2026", message: "past months show this month"
+      assert_select "button[aria-label='Previous month'][disabled]"
+
+      get item_pool_url(item_pool, month: "2030-01")
+      assert_select "#availability .navbar-primary", text: "November 2027", message: "stops a year ahead"
+      assert_select "button[aria-label='Next month'][disabled]"
+
+      get item_pool_url(item_pool, month: "nonsense")
+      assert_select "#availability .navbar-primary", text: "December 2026"
+    end
+  end
 end

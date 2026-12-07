@@ -1,5 +1,7 @@
 <%= form_with(model: reservation, url: [:account, reservation], builder: SpectreFormBuilder, data: {controller: "reservation-dates"}) do |form| %>
   <%= form.errors %>
+  <%# Set when the member started from an item pool page, so they can be sent back to it %>
+  <%= hidden_field_tag :item_pool_id, params[:item_pool_id] if params[:item_pool_id].present? %>
   <%= form.text_field :name, hint: "A way to refer to this reservation, e.g. the project you're working on or where you'll be camping" %>
 
   <%= form.select(:pickup_event_id, grouped_options_for_select(@reservation_slots, reservation.pickup_event_id), {include_blank: "Select a Date"}, class: "form-select") %>

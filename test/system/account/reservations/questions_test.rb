@@ -36,7 +36,7 @@ module Account
     end
 
     test "viewing a reservation's questions and answers" do
-      reservation = create(:reservation)
+      reservation = create(:reservation, member: @member)
       create(:answer) # ignored
       answers = create_list(:answer, 2, reservation:)
 

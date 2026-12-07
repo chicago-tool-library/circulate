@@ -59,6 +59,15 @@ class ItemPool < ApplicationRecord
     end
   end
 
+  # Return a Hash of date => how many items aren't reserved on that day, for every day from
+  # first_date to last_date
+  def available_by_date(first_date, last_date)
+    total_items = max_reservable_quantity
+    reserved_by_date(first_date.beginning_of_day, last_date.end_of_day).transform_values do |reserved|
+      [total_items - reserved, 0].max
+    end
+  end
+
   # Return the maximum number of items that are available for reservation for the entire duration
   # between starts and ends.
   def max_available_between(starts, ends, ignored_reservation_id: nil, per_reservation: false)
