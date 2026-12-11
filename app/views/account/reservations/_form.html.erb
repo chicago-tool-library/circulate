@@ -1,11 +1,21 @@
-<%= form_with(model: reservation, url: [:account, reservation], builder: SpectreFormBuilder, data: {controller: "reservation-dates"}) do |form| %>
+<%= form_with(model: reservation, url: [:account, reservation], builder: SpectreFormBuilder, data: {controller: "reservation-slots"}) do |form| %>
   <%= form.errors %>
   <%# Set when the member started from an item pool page, so they can be sent back to it %>
   <%= hidden_field_tag :item_pool_id, params[:item_pool_id] if params[:item_pool_id].present? %>
   <%= form.text_field :name, hint: "A way to refer to this reservation, e.g. the project you're working on or where you'll be camping" %>
 
-  <%= form.select(:pickup_event_id, grouped_options_for_select(@reservation_slots, reservation.pickup_event_id), {include_blank: "Select a Date"}, class: "form-select") %>
-  <%= form.select(:dropoff_event_id, grouped_options_for_select(@reservation_slots, reservation.dropoff_event_id), {include_blank: "Select a Date"}, class: "form-select") %>
+  <%# The selects are what get submitted. With JavaScript they're hidden, a calendar of the days that have slots is
+      drawn beside them (above on phones), and each chosen day's times are shown in place of its select. %>
+  <%# The model validates the slots under their events and the dates they set, so those errors are shown here too %>
+  <div class="columns">
+    <div class="column col-6 col-md-12">
+      <div class="reservation-slot-picker" data-reservation-slots-target="calendar"></div>
+    </div>
+    <div class="column col-6 col-md-12 reservation-slot-fields">
+      <%= form.select(:pickup_event_id, grouped_options_for_select(@reservation_slots, reservation.pickup_event_id), {include_blank: "Select a Date", label: "Pickup", error_key: %i[pickup_event pickup_event_id started_at]}, data: {reservation_slots_target: "pickupSelect"}) %>
+      <%= form.select(:dropoff_event_id, grouped_options_for_select(@reservation_slots, reservation.dropoff_event_id), {include_blank: "Select a Date", label: "Drop-off", error_key: %i[dropoff_event dropoff_event_id ended_at]}, data: {reservation_slots_target: "dropoffSelect"}) %>
+    </div>
+  </div>
 
   <%= render "answers", answers: @answers %>
 

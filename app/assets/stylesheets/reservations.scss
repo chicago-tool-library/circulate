@@ -1,3 +1,5 @@
+@use 'spectre-css/variables';
+
 .current-reservation {
   background-color: #f0f0f0;
   padding: 10px 10px 5px;
@@ -14,5 +16,52 @@
   }
   .actions {
     float: right;
+  }
+}
+
+// Calendar for choosing a reservation's pickup and drop-off days, with each day's
+// times shown in place of its select
+.reservation-slot-picker {
+  max-width: 24rem;
+  margin-top: variables.$line-height;
+  margin-bottom: 0.8rem;
+
+  .calendar {
+    background: white;
+  }
+
+  // Spectre leaves the day buttons at the left of their cells, but draws the range band
+  // from each cell's center, so the band would start and end to the right of the circles
+  .calendar-body .calendar-date {
+    text-align: center;
+  }
+
+  // A lighter band than Spectre's, so the dates inside the range stay readable
+  .calendar-range::before {
+    opacity: 0.35;
+  }
+}
+
+// Lines the fields up with the calendar when they're beside it, rather than stacked below
+@media (min-width: variables.$size-md + 1px) {
+  .reservation-slot-fields {
+    margin-top: variables.$line-height;
+  }
+}
+
+.reservation-slot-times {
+  p {
+    margin: 0;
+  }
+
+  .reservation-slot-times-date {
+    font-weight: bold;
+    margin-bottom: 0.4rem;
+  }
+
+  .reservation-slot-times-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
   }
 }

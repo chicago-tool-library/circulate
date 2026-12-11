@@ -221,14 +221,15 @@ class SpectreFormBuilder < ActionView::Helpers::FormBuilder
 
   private
 
-  # Use this method for inputs where the label has to preceed the input as a sibling
+  # Use this method for inputs where the label has to preceed the input as a sibling.
+  # error_key can be a list, for an input whose value is validated under several attributes.
   def sequence_layout(method, options = {})
     errors = options.delete(:errors) || @object.errors
-    error_key = options.delete(:error_key) || method
+    error_keys = Array(options.delete(:error_key) || method)
     label_text = label_or_default(options[:label], method)
-    has_error = errors.include?(error_key)
+    has_error = error_keys.any? { |key| errors.include?(key) }
     display_required = options.delete(:required)
-    messages = has_error ? errors.messages[error_key].join(", ") : options.delete(:hint)
+    messages = has_error ? error_keys.flat_map { |key| errors.messages[key] }.uniq.join(", ") : options.delete(:hint)
 
     hint_content = messages.present? ? @template.tag.div(messages, class: "form-input-hint") : ""
 
