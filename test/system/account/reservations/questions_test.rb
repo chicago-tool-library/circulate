@@ -1,7 +1,9 @@
 require "application_system_test_case"
+require "test_helpers/reservation_slot_picker_helpers"
 
 module Account
   class QuestionsTest < ApplicationSystemTestCase
+    include ReservationSlotPickerHelpers
     include ReservationsHelper
 
     setup do
@@ -12,19 +14,6 @@ module Account
       @attributes = attributes_for(:reservation, started_at: 3.days.from_now.at_noon, ended_at: 10.days.from_now.at_noon).slice(:name, :started_at, :ended_at)
 
       login_as @member.user
-    end
-
-    def select_first_available_pickup_event
-      first_optgroup = find("#reservation_pickup_event_id optgroup", match: :first)
-      first_optgroup.find("option", match: :first).select_option
-      first_optgroup.text
-    end
-
-    def select_last_available_dropoff_event
-      all_optgroups = all("#reservation_dropoff_event_id optgroup")
-      last_optgroup = all_optgroups.last
-      last_optgroup.all("option").last.select_option
-      last_optgroup.text
     end
 
     def create_events
@@ -90,7 +79,9 @@ module Account
       end
 
       assert_equal 0, text_stem.answers.count
-      assert_text "can't be blank"
+      within(".form-group.has-error", text: text_stem.content) do
+        assert_selector ".form-input-hint", exact_text: "can't be blank"
+      end
     end
   end
 end
