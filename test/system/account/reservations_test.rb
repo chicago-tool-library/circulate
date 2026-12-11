@@ -44,7 +44,7 @@ module Account
 
         reservations.each do |reservation|
           assert_text reservation.name
-          assert_text reservation.status
+          assert_text reservation.status_name
           assert_text formatted_date_only(reservation.started_at)
           assert_text formatted_date_only(reservation.ended_at)
         end
@@ -58,7 +58,8 @@ module Account
         visit account_reservation_url(reservation)
 
         assert_text reservation.name
-        assert_text reservation.status
+        assert_text "Not yet submitted"
+        assert_text Reservation::STATUS_DESCRIPTIONS["pending"]
         assert_text formatted_date_only(reservation.started_at)
         assert_text formatted_date_only(reservation.ended_at)
       end
@@ -357,10 +358,16 @@ module Account
         assert_text "The reservation was submitted."
       end
 
+      within("li.reservation-status-stat") do
+        assert_text "Waiting for staff approval"
+        assert_text Reservation::STATUS_DESCRIPTIONS["requested"]
+      end
+
       assert_emails 2
 
-      assert_delivered_email(to: @member.email, second_to_last: true) do |html, text|
-        assert_includes html, "Reservation submitted"
+      assert_delivered_email(to: @member.email, second_to_last: true) do |html, text, _, subject|
+        assert_includes subject, "Waiting for staff approval"
+        assert_includes text, "- Hammer x 1: Free"
       end
 
       assert_delivered_email(to: @admin_user.email) do |html, text|
