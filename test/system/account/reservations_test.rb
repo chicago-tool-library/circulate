@@ -97,7 +97,28 @@ module Account
       assert_equal last_event, reservation.dropoff_event
     end
 
-    test "creating a reservation from an item pool page returns to that page" do
+    test "creating a reservation from an item pool page adds the item and returns to that page" do
+      create_events
+      item_pool = create(:item_pool, :unnumbered, name: "Camping Tent", unnumbered_count: 3)
+
+      visit item_pool_path(item_pool)
+      click_on "Create a New Reservation"
+
+      fill_in "Name", with: @attributes[:name]
+      select_first_available_pickup_event
+      select_last_available_dropoff_event
+
+      assert_difference(["Reservation.count", "ReservationHold.count"], 1) do
+        click_on "Continue to Add Items"
+        assert_text "Reservation was successfully created and Camping Tent was added to it."
+      end
+
+      assert_current_path item_pool_path(item_pool)
+      assert_text "You have reserved 1 of this item in your current reservation."
+      assert_equal item_pool, Reservation.last!.reservation_holds.sole.item_pool
+    end
+
+    test "creating a reservation from an item pool page that isn't available returns to that page" do
       create_events
       item_pool = create(:item_pool, name: "Camping Tent")
 
@@ -114,8 +135,9 @@ module Account
 
       assert_difference("Reservation.count", 1) do
         click_on "Continue to Add Items"
-        assert_text "You can add this item to it now."
+        assert_text "Reservation was successfully created, but Camping Tent isn't available for its dates, so it wasn't added."
       end
+      assert_equal 0, ReservationHold.count
 
       assert_current_path item_pool_path(item_pool)
       assert_text "Add to Reservation"

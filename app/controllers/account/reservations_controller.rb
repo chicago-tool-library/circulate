@@ -36,7 +36,7 @@ module Account
       if @reservation.save
         session[:reservation_id] = @reservation.id
         if (item_pool = ItemPool.find_by(id: params[:item_pool_id].presence))
-          redirect_to item_pool_path(item_pool), success: "Reservation was successfully created. You can add this item to it now."
+          add_item_pool_to_new_reservation(item_pool)
         else
           redirect_to item_pools_path, success: "Reservation was successfully created. You can start adding items to it now."
         end
@@ -74,6 +74,18 @@ module Account
     end
 
     private
+
+    # The member started from this item pool's page, so add one of its items to the new reservation
+    # when one is free for its dates, then send them back to that page
+    def add_item_pool_to_new_reservation(item_pool)
+      hold = @reservation.reservation_holds.new(item_pool:, quantity: 1)
+
+      if hold.save
+        redirect_to item_pool_path(item_pool), success: "Reservation was successfully created and #{item_pool.name} was added to it."
+      else
+        redirect_to item_pool_path(item_pool), warning: "Reservation was successfully created, but #{item_pool.name} isn't available for its dates, so it wasn't added."
+      end
+    end
 
     def set_reservation
       @reservation = current_member.reservations.find(params[:id])
