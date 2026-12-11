@@ -14,6 +14,35 @@ class Reservation < ApplicationRecord
     cancelled: "cancelled"    # reservation cancelled
   }, instance_methods: false, validate: true
 
+  # What members see for each status, here and in emails
+  STATUS_NAMES = {
+    "pending" => "Not yet submitted",
+    "requested" => "Waiting for staff approval",
+    "approved" => "Approved",
+    "rejected" => "Not approved",
+    "obsolete" => "Replaced",
+    "building" => "Being prepared",
+    "ready" => "Ready for pickup",
+    "borrowed" => "Picked up",
+    "returned" => "Returned",
+    "unresolved" => "Needs follow-up",
+    "cancelled" => "Cancelled"
+  }.freeze
+
+  STATUS_DESCRIPTIONS = {
+    "pending" => "You're still putting this reservation together. Submit it when you're ready.",
+    "requested" => "We'll email you once staff have reviewed it.",
+    "approved" => "Staff have approved this reservation. We'll gather your items before pickup.",
+    "rejected" => "Staff weren't able to approve this reservation.",
+    "obsolete" => "This reservation was replaced by a newer version.",
+    "building" => "Staff are gathering your items.",
+    "ready" => "Your items are ready to pick up.",
+    "borrowed" => "You've picked up your items. Please bring them back at drop-off.",
+    "returned" => "All of your items have been returned. Thanks!",
+    "unresolved" => "Staff are following up on something with this reservation.",
+    "cancelled" => "This reservation was cancelled."
+  }.freeze
+
   # Reservations in these statuses don't hold onto items: pending ones are still being put together
   # by the member, and cancelled ones won't happen
   STATUSES_NOT_HOLDING_ITEMS = %w[pending cancelled].freeze
@@ -58,6 +87,14 @@ class Reservation < ApplicationRecord
   scope :past, -> { where("ended_at < ?", Time.current).order(started_at: :desc) }
 
   acts_as_tenant :library
+
+  def status_name
+    STATUS_NAMES[status]
+  end
+
+  def status_description
+    STATUS_DESCRIPTIONS[status]
+  end
 
   def item_quantity
     reservation_holds.select(&:persisted?).sum(&:quantity)
