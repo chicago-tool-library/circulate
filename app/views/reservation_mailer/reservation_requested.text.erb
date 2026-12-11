@@ -1,1 +1,15 @@
-<%= @subject %>.
+<%= @subject %>
+
+Thanks for submitting <%= @reservation.name %>. <%= @reservation.status_description %>
+
+Pickup: <%= reservation_event_datetime(@reservation.pickup_event) %>
+Drop-off: <%= reservation_event_datetime(@reservation.dropoff_event) %>
+
+<% @reservation_holds.each do |reservation_hold| %>
+- <%= reservation_hold.item_pool.name %> x <%= reservation_hold.quantity %>: <%= reservation_fee_amount(reservation_hold.usage_fee) %>
+<% end %>
+
+Total: <%= pluralize(@item_quantity, "item") %>, <%= reservation_fee_amount(@usage_fee_total) %>
+
+View your reservation:
+<%= account_reservation_url(@reservation) %>

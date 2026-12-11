@@ -11,7 +11,7 @@ class AdminReservationsReviewsTest < ApplicationSystemTestCase
     click_on "Review"
 
     review_notes = "These are my notes for reservation #{reservation.id}"
-    fill_in "Notes", with: review_notes
+    fill_in "Message to member", with: review_notes
 
     click_on "Approve"
 
@@ -26,7 +26,7 @@ class AdminReservationsReviewsTest < ApplicationSystemTestCase
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
     assert mail, "must send approval email"
-    assert_includes mail.subject, "was approved"
+    assert_includes mail.subject, ": Approved"
   end
 
   test "a reservation can be rejected" do
@@ -35,7 +35,7 @@ class AdminReservationsReviewsTest < ApplicationSystemTestCase
     click_on "Review"
 
     review_notes = "These are my notes for reservation #{reservation.id}"
-    fill_in "Notes", with: review_notes
+    fill_in "Message to member", with: review_notes
 
     click_on "Reject"
 
@@ -50,7 +50,7 @@ class AdminReservationsReviewsTest < ApplicationSystemTestCase
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
     assert mail, "must send rejection email"
-    assert_includes mail.subject, "was rejected"
+    assert_includes mail.subject, ": Not approved"
   end
 
   test "a reservation that is not 'requested' cannot be approved or rejected" do

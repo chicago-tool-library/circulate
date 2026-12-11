@@ -60,7 +60,7 @@
       <%= tab_link "Items", admin_reservation_loans_path(@reservation) %>
       <%= tab_link "Questions", admin_reservation_questions_path(@reservation) %>
       <%= tab_link("Review", edit_admin_reservation_review_path(@reservation), badge: true) if @reservation.manager.can?(:approve) %>
-      <%= tab_link("Review Notes", admin_reservation_review_path(@reservation)) if @reservation.notes? %>
+      <%= tab_link("Review Message", admin_reservation_review_path(@reservation)) if @reservation.notes? %>
     </ul>
 
     <%= yield %>
