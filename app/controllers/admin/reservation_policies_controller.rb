@@ -52,6 +52,7 @@ module Admin
         :default,
         :description,
         :maximum_duration,
+        :maximum_items_per_reservation,
         :maximum_start_distance,
         :minimum_start_distance,
         :name

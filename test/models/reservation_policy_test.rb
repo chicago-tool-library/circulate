@@ -11,8 +11,9 @@ class ReservationPolicyTest < ActiveSupport::TestCase
     assert reservation_policy.invalid?
     assert_equal ["can't be blank"], reservation_policy.errors[:name]
 
-    reservation_policy = ReservationPolicy.new(maximum_duration: 0, minimum_start_distance: -1, maximum_start_distance: 0)
+    reservation_policy = ReservationPolicy.new(maximum_duration: 0, minimum_start_distance: -1, maximum_start_distance: 0, maximum_items_per_reservation: -1)
     assert reservation_policy.invalid?
+    assert_equal ["must be greater than or equal to 0"], reservation_policy.errors[:maximum_items_per_reservation]
     assert_equal ["must be greater than 0"], reservation_policy.errors[:maximum_duration]
     assert_equal ["must be greater than or equal to 0"], reservation_policy.errors[:minimum_start_distance]
     assert_equal ["must be greater than 0"], reservation_policy.errors[:maximum_start_distance]

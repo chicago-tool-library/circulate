@@ -42,20 +42,6 @@ class ItemPoolTest < ActiveSupport::TestCase
     assert_includes item_pool.errors[:number], "has already been taken"
   end
 
-  test "max_reservable_percentage_points is calculated" do
-    item_pool = create(:item_pool, max_reservable_percent: 0.7)
-
-    assert_equal 70, item_pool.max_reservable_percentage_points
-  end
-
-  test "max_reservable_percentage_points= sets max_reservable_percent" do
-    item_pool = create(:item_pool)
-    item_pool.max_reservable_percentage_points = 56
-
-    assert_equal 0.56, item_pool.max_reservable_percent
-    assert item_pool.valid?
-  end
-
   test "no items available with no reservable items" do
     item_pool = create(:item_pool)
 
@@ -161,17 +147,6 @@ class ItemPoolTest < ActiveSupport::TestCase
     create(:reservation_hold, reservation: reservation3, item_pool: item_pool, quantity: 1)
 
     assert_equal 1, reservable_item.item_pool.max_available_between(@starts, @ends)
-  end
-
-  test "limits how many items can be on a reservation using max_reservable_percent" do
-    item_pool = create(:item_pool, max_reservable_percent: 0.5)
-    8.times { create(:reservable_item, item_pool: item_pool) }
-
-    assert_equal 4, item_pool.max_reservable_quantity(per_reservation: true)
-
-    # make sure we're rounding down
-    item_pool.reservable_items.last.destroy!
-    assert_equal 3, item_pool.max_reservable_quantity(per_reservation: true)
   end
 
   test "defaults to no usage fee" do

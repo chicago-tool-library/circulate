@@ -32,12 +32,24 @@ class ItemPoolsController < ApplicationController
   def show
     if current_reservation
       @reservation_hold = current_reservation.hold_for_item_pool(@item_pool) || current_reservation.reservation_holds.new(item_pool: @item_pool)
+      set_reservable_quantity
     end
     @upcoming_reservations = current_member.reservations.upcoming if current_member
     set_availability_calendar
   end
 
   private
+
+  # How many of this item the current reservation can hold: as many as are free for its dates, but
+  # no more than the item limits allow, so members find out while they're adding items rather than
+  # when staff review them. @at_item_limit is set when an item limit is what holds it back.
+  def set_reservable_quantity
+    available = @item_pool.max_reservable_for_reservation(current_reservation)
+    allowed = ReservationItemLimits.new(current_reservation).maximum_for(@item_pool)
+
+    @reservable_quantity = [available, allowed].min
+    @at_item_limit = allowed < available
+  end
 
   # Members can look at availability from this month up to a year ahead
   def set_availability_calendar

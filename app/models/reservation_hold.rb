@@ -9,6 +9,7 @@ class ReservationHold < ApplicationRecord
   validates :quantity, numericality: {only_integer: true, greater_than: 0}
   validate :ensure_quantity_is_available
   validate :ensure_quantity_covers_existing_loans
+  validate :ensure_quantity_is_within_item_limits, if: :adding_items?, unless: :staff_updating
 
   before_validation :fill_dates_from_reservation, unless: :persisted?
 
@@ -18,6 +19,9 @@ class ReservationHold < ApplicationRecord
   scope :overlapping, ->(starts, ends) { where("tsrange(?, ?) && tsrange(started_at, ended_at)", starts, ends) }
 
   acts_as_tenant :library
+
+  # Staff set this so a hold can go over the item limits that members are held to
+  attr_accessor :staff_updating
 
   # Total number of items that were reserved
   def loaned_quantity
@@ -46,11 +50,26 @@ class ReservationHold < ApplicationRecord
   private
 
   def ensure_quantity_is_available
-    max_available = item_pool.max_available_between(started_at, ended_at, ignored_reservation_id: reservation_id, per_reservation: true)
+    max_available = item_pool.max_available_between(started_at, ended_at, ignored_reservation_id: reservation_id)
     unless quantity <= max_available
       message = (max_available == 0) ? "none available" : "only #{max_available} available for this reservation"
       errors.add(:quantity, message)
     end
+  end
+
+  def ensure_quantity_is_within_item_limits
+    return if reservation.nil? || item_pool.nil?
+
+    maximum = ReservationItemLimits.new(reservation).maximum_for(item_pool)
+    unless quantity <= maximum
+      errors.add(:quantity, maximum.zero? ? "is over the limit for this reservation" : "can be at most #{maximum}")
+    end
+  end
+
+  # Only check the item limits when items are being added, so a reservation that's already over a
+  # limit (because staff went over it, or the limit was lowered) can still have items removed
+  def adding_items?
+    new_record? || item_pool_id_changed? || (quantity_changed? && quantity.to_i > quantity_was.to_i)
   end
 
   def ensure_quantity_covers_existing_loans

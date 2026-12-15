@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -489,7 +489,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.bigint "creator_id", null: false
     t.text "description"
     t.bigint "library_id", null: false
-    t.decimal "max_reservable_percent", precision: 2, scale: 2
     t.string "name"
     t.integer "number"
     t.text "other_names"
@@ -801,6 +800,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.text "description"
     t.bigint "library_id", null: false
     t.integer "maximum_duration", default: 21, null: false
+    t.integer "maximum_items_per_reservation", default: 0, null: false
     t.integer "maximum_start_distance", default: 90, null: false
     t.integer "minimum_start_distance", default: 2, null: false
     t.string "name", null: false

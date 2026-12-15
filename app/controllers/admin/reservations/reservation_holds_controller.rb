@@ -43,8 +43,10 @@ module Admin
         @reservation_hold = @reservation.reservation_holds.find(params[:id])
       end
 
+      # Staff can go over the item limits that members are held to, for the rare reservation that
+      # needs it. The reservation's page warns when it's over one.
       def reservation_hold_params
-        params.require(:reservation_hold).permit(:quantity, :item_pool_id)
+        params.require(:reservation_hold).permit(:quantity, :item_pool_id).merge(staff_updating: true)
       end
     end
   end

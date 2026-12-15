@@ -16,7 +16,6 @@ class ItemPool < ApplicationRecord
   validates :number, numericality: {only_integer: true, allow_nil: true}, uniqueness: {scope: :library, allow_nil: true}
   validates :number, presence: true, unless: :uniquely_numbered
   validate :unnumbered_has_no_items
-  validates :max_reservable_percentage_points, numericality: {only_integer: true, allow_nil: true, in: 1..100}
   validates :periodic_fee_period, numericality: {only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 365}
 
   monetize :usage_fee_cents, numericality: {greater_than_or_equal_to: 0}
@@ -27,28 +26,9 @@ class ItemPool < ApplicationRecord
 
   acts_as_tenant :library
 
-  def max_reservable_percentage_points=(value)
-    self.max_reservable_percent = value.present? ? value.to_f / 100 : nil
-  end
-
-  def max_reservable_percentage_points
-    (max_reservable_percent * 100).floor if max_reservable_percent
-  end
-
-  # Return how many total items are available for borrowing. If per_reservation is true, then
-  # the number returned is how many a single reservation can claim.
-  def max_reservable_quantity(per_reservation: false)
-    total_items = if uniquely_numbered
-      lendable_item_count
-    else
-      unnumbered_count
-    end
-
-    if per_reservation && max_reservable_percent.present?
-      (total_items * max_reservable_percent).floor
-    else
-      total_items
-    end
+  # Return how many total items are available for borrowing
+  def max_reservable_quantity
+    uniquely_numbered ? lendable_item_count : unnumbered_count
   end
 
   # How many items are in this pool, whatever their status
@@ -86,8 +66,8 @@ class ItemPool < ApplicationRecord
 
   # Return the maximum number of items that are available for reservation for the entire duration
   # between starts and ends.
-  def max_available_between(starts, ends, ignored_reservation_id: nil, per_reservation: false)
-    total_items = max_reservable_quantity(per_reservation:)
+  def max_available_between(starts, ends, ignored_reservation_id: nil)
+    total_items = max_reservable_quantity
 
     totals_by_day = sum_reservations_by_day(starts, ends, ignored_reservation_id:)
 
@@ -99,7 +79,7 @@ class ItemPool < ApplicationRecord
   end
 
   def max_reservable_for_reservation(reservation)
-    max_available_between(reservation.pickup_event.start, reservation.dropoff_event.finish, ignored_reservation_id: reservation.id, per_reservation: true)
+    max_available_between(reservation.pickup_event.start, reservation.dropoff_event.finish, ignored_reservation_id: reservation.id)
   end
 
   def available_for_reservation?(reservation)
@@ -114,7 +94,7 @@ class ItemPool < ApplicationRecord
       .pluck("item_pools.id", Arel.sql("COALESCE(SUM(reservation_holds.quantity), 0)"))
       .each { |id, reserved| most_reserved[id] = [most_reserved[id], reserved].max }
 
-    all.includes(:reservable_items).select { |item_pool| item_pool.max_reservable_quantity(per_reservation: true) - most_reserved[item_pool.id] > 0 }.map(&:id)
+    all.includes(:reservable_items).select { |item_pool| item_pool.max_reservable_quantity - most_reserved[item_pool.id] > 0 }.map(&:id)
   end
 
   # Reservation holds for each day between starts and ends, for grouping and summing. Holds on the

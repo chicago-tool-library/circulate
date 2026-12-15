@@ -21,6 +21,9 @@
 
           <dt>Maximum start distance</dt>
           <dd><%= @reservation_policy.maximum_start_distance %> days</dd>
+
+          <dt>Maximum items per reservation</dt>
+          <dd><%= @reservation_policy.limit_items_per_reservation? ? @reservation_policy.maximum_items_per_reservation : "Unlimited" %></dd>
         </dl>
       </div>
     </div>

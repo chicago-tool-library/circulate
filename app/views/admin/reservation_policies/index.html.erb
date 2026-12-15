@@ -11,6 +11,7 @@
     <th>Maximum Duration</th>
     <th>Minimum Start Distance</th>
     <th>Maximum Start Distance</th>
+    <th>Maximum Items</th>
   </thead>
   <tbody>
     <% @reservation_policies.each do |reservation_policy| %>
@@ -22,6 +23,7 @@
         <td><%= reservation_policy.maximum_duration %> days</td>
         <td><%= reservation_policy.minimum_start_distance %> days</td>
         <td><%= reservation_policy.maximum_start_distance %> days</td>
+        <td><%= reservation_policy.limit_items_per_reservation? ? reservation_policy.maximum_items_per_reservation : "Unlimited" %></td>
       </tr>
     <% end %>
   </tbody>
