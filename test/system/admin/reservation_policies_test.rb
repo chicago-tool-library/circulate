@@ -7,6 +7,7 @@ class AdminReservationPoliciesTest < ApplicationSystemTestCase
       name: "new name",
       description: "new description",
       maximum_duration: 100,
+      buffer_days: 2,
       minimum_start_distance: 4,
       maximum_start_distance: 25
     }
@@ -52,6 +53,7 @@ class AdminReservationPoliciesTest < ApplicationSystemTestCase
     fill_in "Name", with: @attributes[:name]
     fill_in "Description", with: @attributes[:description]
     fill_in "Maximum duration", with: @attributes[:maximum_duration]
+    fill_in "Buffer days", with: @attributes[:buffer_days]
     fill_in "Minimum start distance", with: @attributes[:minimum_start_distance]
     fill_in "Maximum start distance", with: @attributes[:maximum_start_distance]
     find("label", text: "Default").click # check "default" box
@@ -67,6 +69,7 @@ class AdminReservationPoliciesTest < ApplicationSystemTestCase
     assert_equal @attributes[:name], reservation_policy.name
     assert_equal @attributes[:description], reservation_policy.description
     assert_equal @attributes[:maximum_duration], reservation_policy.maximum_duration
+    assert_equal @attributes[:buffer_days], reservation_policy.buffer_days
     assert_equal @attributes[:minimum_start_distance], reservation_policy.minimum_start_distance
     assert_equal @attributes[:maximum_start_distance], reservation_policy.maximum_start_distance
     assert reservation_policy.default?
@@ -93,6 +96,7 @@ class AdminReservationPoliciesTest < ApplicationSystemTestCase
     fill_in "Name", with: @attributes[:name]
     fill_in "Description", with: @attributes[:description]
     fill_in "Maximum duration", with: @attributes[:maximum_duration]
+    fill_in "Buffer days", with: @attributes[:buffer_days]
     fill_in "Minimum start distance", with: @attributes[:minimum_start_distance]
     fill_in "Maximum start distance", with: @attributes[:maximum_start_distance]
     find("label", text: "Default").click # check "default" box
@@ -108,6 +112,7 @@ class AdminReservationPoliciesTest < ApplicationSystemTestCase
     assert_equal @attributes[:name], reservation_policy.name
     assert_equal @attributes[:description], reservation_policy.description
     assert_equal @attributes[:maximum_duration], reservation_policy.maximum_duration
+    assert_equal @attributes[:buffer_days], reservation_policy.buffer_days
     assert_equal @attributes[:minimum_start_distance], reservation_policy.minimum_start_distance
     assert_equal @attributes[:maximum_start_distance], reservation_policy.maximum_start_distance
     assert reservation_policy.default?

@@ -3,6 +3,7 @@
 
   <%= form.text_field :name %>
   <%= form.number_field :maximum_duration, min: 1, hint: "in days" %>
+  <%= form.number_field :buffer_days, min: 0, hint: "Days after each return that items can't be reserved, e.g. for washing and inspection" %>
   <%= form.number_field :minimum_start_distance, min: 0, hint: "in days" %>
   <%= form.number_field :maximum_start_distance, min: 1, hint: "in days" %>
   <%= form.number_field :maximum_items_per_reservation, min: 0, hint: "Most items from this policy's item pools that one reservation can include, counted together. Use 0 for no limit." %>

@@ -49,6 +49,7 @@ module Admin
 
     def reservation_policy_params
       params.require(:reservation_policy).permit(
+        :buffer_days,
         :default,
         :description,
         :maximum_duration,

@@ -16,6 +16,9 @@
           <dt>Maximum duration</dt>
           <dd><%= @reservation_policy.maximum_duration %> days</dd>
 
+          <dt>Buffer days</dt>
+          <dd><%= pluralize(@reservation_policy.buffer_days, "day") %></dd>
+
           <dt>Minimum start distance</dt>
           <dd><%= @reservation_policy.minimum_start_distance %> days</dd>
 

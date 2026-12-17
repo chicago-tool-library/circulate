@@ -65,11 +65,12 @@ class ItemPool < ApplicationRecord
   end
 
   # Return the maximum number of items that are available for reservation for the entire duration
-  # between starts and ends.
+  # between starts and ends. Items also have to be free for the buffer days after ends, while they're
+  # washed and inspected.
   def max_available_between(starts, ends, ignored_reservation_id: nil)
     total_items = max_reservable_quantity
 
-    totals_by_day = sum_reservations_by_day(starts, ends, ignored_reservation_id:)
+    totals_by_day = sum_reservations_by_day(starts, ends + buffer_days.days, ignored_reservation_id:)
 
     if totals_by_day.empty?
       total_items
@@ -79,17 +80,21 @@ class ItemPool < ApplicationRecord
   end
 
   def max_reservable_for_reservation(reservation)
-    max_available_between(reservation.pickup_event.start, reservation.dropoff_event.finish, ignored_reservation_id: reservation.id)
+    max_available_between(reservation.started_at, reservation.ended_at, ignored_reservation_id: reservation.id)
   end
 
   def available_for_reservation?(reservation)
     max_reservable_for_reservation(reservation) > 0
   end
 
-  # The ids of item pools that are available_for_reservation?, worked out for every pool at once
+  # The ids of item pools that are available_for_reservation?, worked out for every pool at once.
+  # Each pool's buffer days after the reservation have to be free too, so the days are counted up to
+  # the longest buffer, and then up to each pool's own buffer.
   def self.ids_available_for_reservation(reservation)
     most_reserved = Hash.new(0)
-    reserved_by_day(reservation.pickup_event.start, reservation.dropoff_event.finish, ignored_reservation_id: reservation.id)
+    longest_buffer = [ReservationPolicy.maximum(:buffer_days).to_i, ReservationPolicy.default_policy.buffer_days].max
+    reserved_by_day(reservation.started_at, reservation.ended_at + longest_buffer.days, ignored_reservation_id: reservation.id)
+      .where(sanitize_sql_array(["the_day <= ?::timestamp + make_interval(days => #{buffer_days_sql})", reservation.ended_at]))
       .group("item_pools.id", "the_day")
       .pluck("item_pools.id", Arel.sql("COALESCE(SUM(reservation_holds.quantity), 0)"))
       .each { |id, reserved| most_reserved[id] = [most_reserved[id], reserved].max }
@@ -97,15 +102,28 @@ class ItemPool < ApplicationRecord
     all.includes(:reservable_items).select { |item_pool| item_pool.max_reservable_quantity - most_reserved[item_pool.id] > 0 }.map(&:id)
   end
 
-  # Reservation holds for each day between starts and ends, for grouping and summing. Holds on the
-  # ignored reservation, and on reservations that don't hold items (pending and cancelled ones),
-  # aren't included.
+  # Reservation holds for each day between starts and ends, for grouping and summing. A reservation
+  # holds its items from pickup until the end of its pool's buffer days after dropoff, since they
+  # can't go out again until they've been washed and inspected. Holds on the ignored reservation,
+  # and on reservations that don't hold items (pending and cancelled ones), aren't included.
   def self.reserved_by_day(starts, ends, ignored_reservation_id: nil)
     query = joins(reservation_holds: :reservation)
-      .joins(sanitize_sql_array(["JOIN generate_series(?, ?, interval '1 day') d(the_day) ON the_day BETWEEN reservations.started_at AND reservations.ended_at", starts, ends]))
+      .left_joins(:reservation_policy)
+      .joins(sanitize_sql_array(["JOIN generate_series(?, ?, interval '1 day') d(the_day) ON the_day BETWEEN reservations.started_at AND reservations.ended_at + make_interval(days => #{buffer_days_sql})", starts, ends]))
       .where.not(reservations: {status: Reservation::STATUSES_NOT_HOLDING_ITEMS})
     query = query.where.not(reservations: {id: ignored_reservation_id}) if ignored_reservation_id
     query
+  end
+
+  # SQL for the buffer days of each item pool's reservation policy, using the default policy's for
+  # pools without one
+  def self.buffer_days_sql
+    sanitize_sql_array(["COALESCE(reservation_policies.buffer_days, ?)", ReservationPolicy.default_policy.buffer_days])
+  end
+
+  # How many days after a reservation ends before this pool's items can go out again
+  def buffer_days
+    (reservation_policy || ReservationPolicy.default_policy).buffer_days
   end
 
   def usage_fee?

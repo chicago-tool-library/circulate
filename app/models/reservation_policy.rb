@@ -12,6 +12,7 @@ class ReservationPolicy < ApplicationRecord
   validates :minimum_start_distance, numericality: {only_integer: true, greater_than_or_equal_to: 0}
   validates :maximum_start_distance, numericality: {only_integer: true, greater_than: 0}
   validates :maximum_items_per_reservation, numericality: {only_integer: true, greater_than_or_equal_to: 0}
+  validates :buffer_days, numericality: {only_integer: true, greater_than_or_equal_to: 0}
   validate :maximum_start_distance_is_greater_than_minimum
 
   after_save :ensure_only_one_default!
