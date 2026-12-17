@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -764,12 +764,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
 
   create_table "reservation_holds", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.datetime "ended_at"
     t.bigint "item_pool_id", null: false
     t.bigint "library_id", null: false
     t.integer "quantity", default: 1, null: false
     t.bigint "reservation_id", null: false
-    t.datetime "started_at"
     t.datetime "updated_at", null: false
     t.index ["item_pool_id", "reservation_id"], name: "index_reservation_holds_on_item_pool_id_and_reservation_id", unique: true
     t.index ["item_pool_id"], name: "index_reservation_holds_on_item_pool_id"
