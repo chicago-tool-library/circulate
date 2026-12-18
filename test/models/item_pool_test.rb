@@ -443,6 +443,38 @@ class ItemPoolTest < ActiveSupport::TestCase
     end
   end
 
+  test "availability_by_date splits each day into available items, reserved items, and items in buffer days" do
+    item_pool = pool_with_buffer(2, count: 3)
+    create(:reservation_hold, item_pool:, quantity: 2, reservation: booking("2027-01-04", "2027-01-06"))
+    create(:reservation_hold, item_pool:, quantity: 1, reservation: booking("2027-01-07", "2027-01-08"))
+
+    by_date = item_pool.availability_by_date(Time.zone.parse("2027-01-05"), Time.zone.parse("2027-01-11").end_of_day)
+
+    assert_equal({
+      Date.new(2027, 1, 5) => {available: 1, reserved: 2, buffer: 0},
+      Date.new(2027, 1, 6) => {available: 1, reserved: 2, buffer: 0},
+      Date.new(2027, 1, 7) => {available: 0, reserved: 1, buffer: 2},
+      Date.new(2027, 1, 8) => {available: 0, reserved: 1, buffer: 2},
+      Date.new(2027, 1, 9) => {available: 2, reserved: 0, buffer: 1},
+      Date.new(2027, 1, 10) => {available: 2, reserved: 0, buffer: 1},
+      Date.new(2027, 1, 11) => {available: 3, reserved: 0, buffer: 0}
+    }, by_date)
+  end
+
+  test "an overbooked pool has none available rather than a negative number" do
+    item_pool = pool_with_buffer(0)
+    reservation = booking("2027-01-04", "2027-01-06")
+    hold = build(:reservation_hold, item_pool:, reservation:, quantity: 2, staff_updating: true)
+    hold.save!(validate: false)
+
+    assert_equal 0, item_pool.max_reservable_for_reservation(booking("2027-01-05", "2027-01-07", status: "pending"))
+    assert_equal({available: 0, reserved: 2, buffer: 0}, item_pool.availability_by_date(Time.zone.parse("2027-01-05"), Time.zone.parse("2027-01-05").end_of_day)[Date.new(2027, 1, 5)])
+
+    new_hold = build(:reservation_hold, item_pool:, reservation: booking("2027-01-05", "2027-01-07", status: "pending"), quantity: 1)
+    refute new_hold.valid?
+    assert_includes new_hold.errors[:quantity], "none available"
+  end
+
   test "availability for a reservation includes its dropoff day whatever the pickup and dropoff times" do
     item_pool = create(:item_pool, :unnumbered, unnumbered_count: 1)
     create(:reservation_hold, item_pool:, reservation: booking("2027-01-08", "2027-01-10"))

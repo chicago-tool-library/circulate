@@ -47,36 +47,39 @@ class ItemPool < ApplicationRecord
     end
   end
 
-  # Return a Hash of date => reserved quantity for every day in the range provided
-  def reserved_by_date(starts, ends, ignored_reservation_id: nil)
-    totals_by_day = sum_reservations_by_day(starts, ends, ignored_reservation_id:)
+  # For each day from starts to ends: how many items are available, how many are out on
+  # reservations, and how many are in their buffer days after a return.
+  # Returns date => {available:, reserved:, buffer:}. Holds on the ignored reservation aren't
+  # counted.
+  def availability_by_date(starts, ends, ignored_reservation_id: nil)
+    total_items = max_reservable_quantity
+    totals_by_day = self.class.reserved_by_day(starts, ends, ignored_reservation_id:)
+      .where(item_pools: {id: id})
+      .group("the_day")
+      .pluck(
+        "the_day",
+        Arel.sql("COALESCE(SUM(reservation_holds.quantity) FILTER (WHERE the_day <= reservations.ended_at), 0)"),
+        Arel.sql("COALESCE(SUM(reservation_holds.quantity) FILTER (WHERE the_day > reservations.ended_at), 0)")
+      )
+      .to_h { |day, reserved, buffer| [day.to_date, [reserved, buffer]] }
+
     starts.to_date.upto(ends.to_date).each_with_object({}) do |date, hash|
-      hash[date] = totals_by_day[date] || 0
+      reserved, buffer = totals_by_day.fetch(date, [0, 0])
+      hash[date] = {available: [total_items - reserved - buffer, 0].max, reserved:, buffer:}
     end
   end
 
   # Return a Hash of date => how many items aren't reserved on that day, for every day from
   # first_date to last_date
   def available_by_date(first_date, last_date)
-    total_items = max_reservable_quantity
-    reserved_by_date(first_date.beginning_of_day, last_date.end_of_day).transform_values do |reserved|
-      [total_items - reserved, 0].max
-    end
+    availability_by_date(first_date.beginning_of_day, last_date.end_of_day).transform_values { |day| day[:available] }
   end
 
   # Return the maximum number of items that are available for reservation for the entire duration
-  # between starts and ends. Items also have to be free for the buffer days after ends, while they're
-  # washed and inspected.
+  # between starts and ends, never less than 0. Items also have to be free for the buffer days after
+  # ends, while they're washed and inspected.
   def max_available_between(starts, ends, ignored_reservation_id: nil)
-    total_items = max_reservable_quantity
-
-    totals_by_day = sum_reservations_by_day(starts, ends + buffer_days.days, ignored_reservation_id:)
-
-    if totals_by_day.empty?
-      total_items
-    else
-      total_items - totals_by_day.values.max
-    end
+    availability_by_date(starts, ends + buffer_days.days, ignored_reservation_id:).values.pluck(:available).min || max_reservable_quantity
   end
 
   def max_reservable_for_reservation(reservation)
@@ -147,21 +150,6 @@ class ItemPool < ApplicationRecord
   end
 
   private
-
-  # Return a Hash of date => total reservations for the given range.
-  # If ignored_reservation_id is provided, it will not be included in the totals.
-  def sum_reservations_by_day(starts, ends, ignored_reservation_id: nil)
-    query = self.class.reserved_by_day(starts, ends, ignored_reservation_id:)
-      .where(item_pools: {id: id})
-      .group("the_day")
-      .order("the_day ASC")
-
-    {}.tap do |hash|
-      query.pluck("the_day", Arel.sql("COALESCE(SUM(reservation_holds.quantity), 0)")).each do |day, reserved|
-        hash[day.to_date] = reserved
-      end
-    end
-  end
 
   def assign_number
     if !uniquely_numbered && number.blank?

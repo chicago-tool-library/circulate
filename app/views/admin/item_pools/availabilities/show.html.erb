@@ -1,7 +1,7 @@
 <%= render "admin/item_pools/profile" do %>
     <div class="calendar calendar-lg">
         <div class="calendar-nav navbar">
-        <div class="navbar-primary">Number of reserved items by day - <%= @month_calendar.title %></div>
+        <div class="navbar-primary">Number of available items by day - <%= @month_calendar.title %></div>
         </div>
 
         <div class="calendar-container">
@@ -20,7 +20,12 @@
             <%= calendar_day(day) do %>
                 <span class="date-item <%= calendar_date_item_class(day) %>" <%= "disabled" unless day.data %>><%= day.number %></span>
                 <div class="calendar-events">
-                <div class="calendar-event text-center"><%= day.data unless day.data == 0 %></div>
+                <% if day.data %>
+                    <div class="calendar-event text-center" title="Available"><%= day.data[:available] %></div>
+                    <% if day.data[:buffer] > 0 %>
+                        <div class="calendar-event text-center text-gray" title="Washing and inspection after a return"><%= day.data[:buffer] %> in buffer</div>
+                    <% end %>
+                <% end %>
                 </div>
             <% end %>
             <% end %>
