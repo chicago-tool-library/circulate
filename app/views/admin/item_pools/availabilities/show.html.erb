@@ -22,6 +22,9 @@
                 <div class="calendar-events">
                 <% if day.data %>
                     <div class="calendar-event text-center" title="Available"><%= day.data[:available] %></div>
+                    <% if day.data[:reserved] > 0 %>
+                        <div class="calendar-event text-center text-gray" title="Out on reservations"><%= day.data[:reserved] %> reserved</div>
+                    <% end %>
                     <% if day.data[:buffer] > 0 %>
                         <div class="calendar-event text-center text-gray" title="Washing and inspection after a return"><%= day.data[:buffer] %> in buffer</div>
                     <% end %>

@@ -9,7 +9,7 @@ module Admin
       sign_in create(:admin_user)
     end
 
-    test "the availability calendar shows how many items are available and how many are in buffer days" do
+    test "the availability calendar shows how many items are available, reserved, and in buffer days" do
       travel_to Time.zone.parse("2027-01-01 12:00") do
         item_pool = create(:item_pool, :unnumbered, unnumbered_count: 5, reservation_policy: create(:reservation_policy, buffer_days: 2))
         reservation = create(:reservation, status: "approved",
@@ -21,10 +21,13 @@ module Admin
 
         assert_response :success
         assert_select "[data-test-date='2027-01-03'] [title='Available']", text: "5"
+        assert_select "[data-test-date='2027-01-03'] .text-gray", count: 0
         assert_select "[data-test-date='2027-01-06'] [title='Available']", text: "2"
-        assert_select "[data-test-date='2027-01-06'] .text-gray", count: 0
+        assert_select "[data-test-date='2027-01-06'] [title='Out on reservations']", text: "3 reserved"
+        assert_select "[data-test-date='2027-01-06'] .text-gray", count: 1
         assert_select "[data-test-date='2027-01-07'] [title='Available']", text: "2"
         assert_select "[data-test-date='2027-01-07'] .text-gray", text: "3 in buffer"
+        assert_select "[data-test-date='2027-01-07'] .text-gray", count: 1
         assert_select "[data-test-date='2027-01-09'] [title='Available']", text: "5"
         assert_select "[data-test-date='2027-01-09'] .text-gray", count: 0
       end
