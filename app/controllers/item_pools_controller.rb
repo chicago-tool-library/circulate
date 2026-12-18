@@ -34,7 +34,8 @@ class ItemPoolsController < ApplicationController
       @reservation_hold = current_reservation.hold_for_item_pool(@item_pool) || current_reservation.reservation_holds.new(item_pool: @item_pool)
       set_reservable_quantity
     end
-    @upcoming_reservations = current_member.reservations.upcoming if current_member
+    # Staff accounts can be signed in without a member record, so they have no reservations
+    @upcoming_reservations = current_member ? current_member.reservations.upcoming : Reservation.none
     set_availability_calendar
   end
 

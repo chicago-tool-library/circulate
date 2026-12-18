@@ -56,25 +56,27 @@
       <% end %>
     <% else %>
       <p>
-        To reserve this item, please choose one of your existing reservations:
-        <ul>
-          <% @upcoming_reservations.each do |reservation| %>
-            <li>
-              <%= reservation.name %> (<%= reservation_date_range(reservation) %>)
-              <% if reservation_hold = reservation.hold_for_item_pool(@item_pool) %>
-                <strong>includes <%= reservation_hold.quantity %> of this item</strong>
-              <% elsif !reservation.editable_by_member? %>
-                <span class="text-muted">Already submitted</span>
-              <% else %>
-                <% if @item_pool.available_for_reservation?(reservation) %>
-                  <%= button_to "Select", account_current_reservation_path(reservation_id: reservation, item_pool_id: @item_pool.id), class: "btn btn-sm" %>
+        <% if @upcoming_reservations.any? %>
+          To reserve this item, please choose one of your existing reservations:
+          <ul>
+            <% @upcoming_reservations.each do |reservation| %>
+              <li>
+                <%= reservation.name %> (<%= reservation_date_range(reservation) %>)
+                <% if reservation_hold = reservation.hold_for_item_pool(@item_pool) %>
+                  <strong>includes <%= reservation_hold.quantity %> of this item</strong>
+                <% elsif !reservation.editable_by_member? %>
+                  <span class="text-muted">Already submitted</span>
                 <% else %>
-                  <span class="text-muted">Not availabile for these dates</span>
+                  <% if @item_pool.available_for_reservation?(reservation) %>
+                    <%= button_to "Select", account_current_reservation_path(reservation_id: reservation, item_pool_id: @item_pool.id), class: "btn btn-sm" %>
+                  <% else %>
+                    <span class="text-muted">Not available for these dates</span>
+                  <% end %>
                 <% end %>
-              <% end %>
-            </li>
-          <% end %>
-        </ul>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
         <%= link_to "Create a New Reservation", new_account_reservation_path(item_pool_id: @item_pool.id), class: "btn" %>
     </p>
     <% end %>
