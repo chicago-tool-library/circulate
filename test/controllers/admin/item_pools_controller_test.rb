@@ -33,6 +33,32 @@ module Admin
       end
     end
 
+    test "the availability calendar moves to any month, past or future" do
+      travel_to Time.zone.parse("2027-01-15 12:00") do
+        item_pool = create(:item_pool, :unnumbered, unnumbered_count: 5)
+        reservation = create(:reservation, status: "approved",
+          pickup_event: create(:event, start: Time.zone.parse("2026-06-08 10:00")),
+          dropoff_event: create(:event, start: Time.zone.parse("2026-06-10 10:00")))
+        create(:reservation_hold, item_pool:, reservation:, quantity: 2)
+
+        get admin_item_pool_availability_url(item_pool)
+        assert_select ".navbar-primary", text: "January 2027"
+        assert_select "a[aria-label='Previous month'][href*='month=2026-12']"
+        assert_select "a[aria-label='Next month'][href*='month=2027-02']"
+
+        get admin_item_pool_availability_url(item_pool, month: "2026-06")
+        assert_select ".navbar-primary", text: "June 2026"
+        assert_select "[data-test-date='2026-06-09'] [title='Available']", text: "3"
+        assert_select "[data-test-date='2026-06-09'] [title='Out on reservations']", text: "2 reserved"
+
+        get admin_item_pool_availability_url(item_pool, month: "2035-03")
+        assert_select ".navbar-primary", text: "March 2035"
+
+        get admin_item_pool_availability_url(item_pool, month: "nonsense")
+        assert_select ".navbar-primary", text: "January 2027"
+      end
+    end
+
     test "uploading a new image replaces the old one even when delete is checked" do
       old_blob = @item_pool.image.blob
 

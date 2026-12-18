@@ -22,5 +22,12 @@ module GroupLending
       refute days.any?(&:today?)
       refute days.any?(&:past?)
     end
+
+    test "reads a month from a YYYY-MM param" do
+      assert_equal Date.new(2027, 3, 1), MonthCalendar.month_from_param("2027-03")
+      assert_nil MonthCalendar.month_from_param(nil)
+      assert_nil MonthCalendar.month_from_param("March")
+      assert_nil MonthCalendar.month_from_param("2027-03-01")
+    end
   end
 end

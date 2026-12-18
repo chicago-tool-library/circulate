@@ -55,7 +55,7 @@ class ItemPoolsController < ApplicationController
   def set_availability_calendar
     this_month = Time.zone.today.beginning_of_month
     @last_calendar_month = this_month + 11.months
-    month = Date.strptime(params[:month], "%Y-%m") if params[:month].to_s.match?(/\A\d{4}-\d{2}\z/)
+    month = GroupLending::MonthCalendar.month_from_param(params[:month])
     @calendar_month = (month || this_month).clamp(this_month, @last_calendar_month)
 
     calendar = GroupLending::MonthCalendar.new({}, month: @calendar_month)
