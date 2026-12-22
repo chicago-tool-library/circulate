@@ -1,51 +1,6 @@
 import { Controller } from '@hotwired/stimulus'
-
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-// Dates are kept as YYYY-MM-DD strings, which compare in date order
-function pad(number) {
-  return String(number).padStart(2, '0')
-}
-
-function isoDate(date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-function parseDate(iso) {
-  const [year, month, day] = iso.split('-').map(Number)
-  return new Date(year, month - 1, day)
-}
-
-function startOfMonth(iso) {
-  const date = parseDate(iso)
-  return new Date(date.getFullYear(), date.getMonth(), 1)
-}
-
-function longDate(iso) {
-  return parseDate(iso).toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
-
-function escapeHtml(text) {
-  const div = document.createElement('div')
-  div.textContent = text
-  return div.innerHTML
-}
-
-function readSlots(select) {
-  return Array.from(select.querySelectorAll('option[data-date]')).map(
-    (option) => ({
-      id: option.value,
-      date: option.dataset.date,
-      start: Number(option.dataset.start),
-      times: option.textContent,
-    })
-  )
-}
+import { addMonths, startOfMonth } from '../lib/reservation_slots/dates'
+import { calendarHtml, timesHtml } from '../lib/reservation_slots/markup'
 
 // Replaces the pickup and drop-off slot selects on the member reservation form with one
 // calendar where only days that have slots can be picked. The first day clicked is the
@@ -175,40 +130,51 @@ export default class extends Controller {
     const button = event.target.closest('button[data-picker-action]')
     if (!button || button.disabled) return
 
-    let focusSelector
     switch (button.dataset.pickerAction) {
-      case 'month': {
-        const step = Number(button.dataset.step)
-        this.month = new Date(
-          this.month.getFullYear(),
-          this.month.getMonth() + step,
-          1
-        )
-        focusSelector = `[data-picker-action="month"][data-step="${step}"]`
-        break
-      }
+      case 'month':
+        return this.handleMonthClick(button)
       case 'day':
-        this.pickDay(button.dataset.date)
-        focusSelector = `[data-date="${button.dataset.date}"]`
-        break
+        return this.handleDayClick(button)
       case 'pickup':
-        this.choose(
-          this.pickupSelectTarget,
-          this.pickupSlots.find((slot) => slot.id === button.dataset.slotId)
-        )
-        focusSelector = `[data-picker-action="pickup"][data-slot-id="${button.dataset.slotId}"]`
-        break
+        return this.handlePickupClick(button)
       case 'dropoff':
-        this.choose(
-          this.dropoffSelectTarget,
-          this.dropoffSlots.find((slot) => slot.id === button.dataset.slotId)
-        )
-        focusSelector = `[data-picker-action="dropoff"][data-slot-id="${button.dataset.slotId}"]`
-        break
-      default:
-        return
+        return this.handleDropoffClick(button)
     }
+  }
 
+  handleMonthClick(button) {
+    const step = Number(button.dataset.step)
+    this.month = addMonths(this.month, step)
+    this.refresh(`[data-picker-action="month"][data-step="${step}"]`)
+  }
+
+  handleDayClick(button) {
+    const { date } = button.dataset
+    this.pickDay(date)
+    this.refresh(`[data-date="${date}"]`)
+  }
+
+  handlePickupClick(button) {
+    const { slotId } = button.dataset
+    this.choose(
+      this.pickupSelectTarget,
+      this.pickupSlots.find((slot) => slot.id === slotId)
+    )
+    this.refresh(`[data-picker-action="pickup"][data-slot-id="${slotId}"]`)
+  }
+
+  handleDropoffClick(button) {
+    const { slotId } = button.dataset
+    this.choose(
+      this.dropoffSelectTarget,
+      this.dropoffSlots.find((slot) => slot.id === slotId)
+    )
+    this.refresh(`[data-picker-action="dropoff"][data-slot-id="${slotId}"]`)
+  }
+
+  // Redraws the picker after a click, which replaces the clicked button, so focus is put
+  // back on its replacement
+  refresh(focusSelector) {
     this.updateDropoff()
     this.render()
     const focusTarget = this.element.querySelector(focusSelector)
@@ -216,141 +182,38 @@ export default class extends Controller {
   }
 
   render() {
-    this.renderCalendar()
-    this.pickupTimes.innerHTML = this.renderTimes(
-      'pickup',
-      this.pickupDate,
-      this.pickupDate ? this.pickupSlotsOn(this.pickupDate) : [],
-      this.selectedPickup(),
-      () => true
-    )
-    this.dropoffTimes.innerHTML = this.renderTimes(
-      'dropoff',
-      this.dropoffDate,
-      this.dropoffSlots.filter((slot) => slot.date === this.dropoffDate),
-      this.selectedDropoff(),
-      (slot) => this.dropoffAllowed(slot)
-    )
-  }
-
-  renderCalendar() {
-    if (!this.month) {
-      this.calendarTarget.innerHTML =
-        '<p class="text-gray">There are no pickup or drop-off times available right now.</p>'
-      return
-    }
-
-    let instructions
-    if (!this.pickupDate) {
-      instructions = 'Choose your pickup day.'
-    } else if (!this.dropoffDate) {
-      instructions = 'Now choose your drop-off day.'
-    } else {
-      instructions = 'Choose a day to start over.'
-    }
-
-    this.calendarTarget.innerHTML = `
-      <div class="calendar" role="group" aria-label="Choose pickup and drop-off days">
-        ${this.renderNav()}
-        <div class="calendar-container">
-          <div class="calendar-header">
-            ${DAY_NAMES.map((name) => `<div class="calendar-date">${name}</div>`).join('')}
-          </div>
-          <div class="calendar-body">${this.renderDays()}</div>
-        </div>
-      </div>
-      <div class="form-input-hint" aria-live="polite">${instructions}</div>
-    `
-  }
-
-  renderNav() {
-    const title = this.month.toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric',
+    this.calendarTarget.innerHTML = calendarHtml({
+      month: this.month,
+      firstMonth: this.firstMonth,
+      lastMonth: this.lastMonth,
+      pickupDate: this.pickupDate,
+      dropoffDate: this.dropoffDate,
+      isAvailable: (date) => this.pickupSlotsOn(date).length > 0,
     })
-    const navButton = (step, label, icon, enabled) => `
-      <button type="button" class="btn btn-action btn-link btn-lg" data-picker-action="month" data-step="${step}"
-        aria-label="${label}" ${enabled ? '' : 'disabled'}><i class="icon ${icon}"></i></button>
-    `
-    return `
-      <div class="calendar-nav navbar">
-        ${navButton(-1, 'Previous month', 'icon-arrow-left', this.month > this.firstMonth)}
-        <div class="navbar-primary" aria-live="polite">${title}</div>
-        ${navButton(1, 'Next month', 'icon-arrow-right', this.month < this.lastMonth)}
-      </div>
-    `
+    this.pickupTimes.innerHTML = timesHtml({
+      action: 'pickup',
+      date: this.pickupDate,
+      slots: this.pickupDate ? this.pickupSlotsOn(this.pickupDate) : [],
+      selected: this.selectedPickup(),
+      isAllowed: () => true,
+    })
+    this.dropoffTimes.innerHTML = timesHtml({
+      action: 'dropoff',
+      date: this.dropoffDate,
+      slots: this.dropoffSlots.filter((slot) => slot.date === this.dropoffDate),
+      selected: this.selectedDropoff(),
+      isAllowed: (slot) => this.dropoffAllowed(slot),
+    })
   }
+}
 
-  renderDays() {
-    const today = isoDate(new Date())
-    const monthIndex = this.month.getMonth()
-    const day = new Date(this.month)
-    day.setDate(day.getDate() - day.getDay())
-
-    const cells = []
-    // Always six weeks, so the calendar doesn't change height between months
-    for (let i = 0; i < 42; i++) {
-      const date = isoDate(day)
-      if (day.getMonth() !== monthIndex) {
-        cells.push('<div class="calendar-date"></div>')
-      } else {
-        cells.push(this.renderDay(date, day.getDate(), today))
-      }
-      day.setDate(day.getDate() + 1)
-    }
-    return cells.join('')
-  }
-
-  renderDay(date, dayNumber, today) {
-    const classes = ['calendar-date']
-    if (
-      this.pickupDate &&
-      this.dropoffDate &&
-      date >= this.pickupDate &&
-      date <= this.dropoffDate
-    ) {
-      classes.push('calendar-range')
-      if (date === this.pickupDate) classes.push('range-start')
-      if (date === this.dropoffDate) classes.push('range-end')
-    }
-
-    const itemClasses = ['date-item']
-    if (date === today) itemClasses.push('date-today')
-    const descriptions = [longDate(date)]
-    if (date === this.pickupDate) descriptions.push('pickup day')
-    if (date === this.dropoffDate) descriptions.push('drop-off day')
-    const chosen = date === this.pickupDate || date === this.dropoffDate
-    if (chosen) itemClasses.push('active')
-    const available = this.pickupSlotsOn(date).length > 0
-    if (!available) descriptions.push('no times available')
-
-    return `
-      <div class="${classes.join(' ')}">
-        <button type="button" class="${itemClasses.join(' ')}" data-picker-action="day" data-date="${date}"
-          aria-label="${descriptions.join(', ')}" aria-pressed="${chosen}" ${available ? '' : 'disabled'}>${dayNumber}</button>
-      </div>
-    `
-  }
-
-  renderTimes(action, date, slots, selected, isAllowed) {
-    const label = action === 'pickup' ? 'pickup' : 'drop-off'
-    if (!date) {
-      return `<p class="text-gray">Choose a ${label} day on the calendar.</p>`
-    }
-
-    const buttons = slots
-      .map((slot) => {
-        const isSelected = !!selected && selected.id === slot.id
-        return `
-          <button type="button" class="btn btn-sm ${isSelected ? 'btn-primary' : ''}" data-picker-action="${action}"
-            data-slot-id="${slot.id}" aria-pressed="${isSelected}" ${isAllowed(slot) ? '' : 'disabled'}>${escapeHtml(slot.times)}</button>
-        `
-      })
-      .join('')
-
-    return `
-      <div class="reservation-slot-times-date">${longDate(date)}</div>
-      <div class="reservation-slot-times-buttons">${buttons}</div>
-    `
-  }
+function readSlots(select) {
+  return Array.from(select.querySelectorAll('option[data-date]')).map(
+    (option) => ({
+      id: option.value,
+      date: option.dataset.date,
+      start: Number(option.dataset.start),
+      times: option.textContent,
+    })
+  )
 }
