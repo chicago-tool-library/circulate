@@ -26,7 +26,7 @@ class AdminReservationsReviewsTest < ApplicationSystemTestCase
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
     assert mail, "must send approval email"
-    assert_includes mail.subject, ": Approved"
+    assert_includes mail.subject, ": #{Reservation::STATUS_NAMES["approved"]}"
   end
 
   test "a reservation can be rejected" do
@@ -50,7 +50,7 @@ class AdminReservationsReviewsTest < ApplicationSystemTestCase
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
     assert mail, "must send rejection email"
-    assert_includes mail.subject, ": Not approved"
+    assert_includes mail.subject, ": #{Reservation::STATUS_NAMES["rejected"]}"
   end
 
   test "a reservation that is not 'requested' cannot be approved or rejected" do
