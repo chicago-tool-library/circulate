@@ -1,7 +1,9 @@
 require "application_system_test_case"
+require "test_helpers/reservation_slot_picker_helpers"
 
 module Account
   class ReservationsTest < ApplicationSystemTestCase
+    include ReservationSlotPickerHelpers
     include ReservationsHelper
 
     setup do
@@ -20,19 +22,6 @@ module Account
 
     def date_input_format(datetime)
       datetime.strftime("%Y-%m-%d")
-    end
-
-    def select_first_available_pickup_event
-      first_optgroup = find("#reservation_pickup_event_id optgroup", match: :first)
-      first_optgroup.find("option", match: :first).select_option
-      first_optgroup.text
-    end
-
-    def select_last_available_dropoff_event
-      all_optgroups = all("#reservation_dropoff_event_id optgroup")
-      last_optgroup = all_optgroups.last
-      last_optgroup.all("option").last.select_option
-      last_optgroup.text
     end
 
     def create_events
@@ -95,6 +84,100 @@ module Account
       assert_equal @member.id, reservation.member_id
       assert_equal first_event, reservation.pickup_event
       assert_equal last_event, reservation.dropoff_event
+    end
+
+    test "choosing pickup and drop-off slots from a calendar" do
+      # Mid-month, so every slot is shown on the same calendar page
+      pickup_day = Time.current.next_month.beginning_of_month + 9.days
+      pickup_date = pickup_day.to_date.iso8601
+      morning, noon, later = [
+        pickup_day.change(hour: 10),
+        pickup_day.change(hour: 12),
+        pickup_day.change(hour: 12) + 3.days
+      ].map { |start| create(:event, calendar_id: Event.appointment_slot_calendar_id, start:, finish: start + 1.hour) }
+      later_date = later.start.to_date.iso8601
+
+      visit new_account_reservation_path
+      fill_in "Name", with: @attributes[:name]
+
+      assert_text "Choose your pickup day."
+      within(reservation_slot_times("pickup")) { assert_text "Choose a pickup day on the calendar." }
+      within(reservation_slot_calendar) do
+        assert_text pickup_day.strftime("%B %Y")
+        # Only the two days with slots can be chosen
+        assert_selector "button.date-item:not([disabled])", count: 2
+        assert_selector "button.date-item[data-date='#{(pickup_day + 1.day).to_date.iso8601}'][disabled]"
+        find("button.date-item[data-date='#{pickup_date}']").click
+      end
+
+      assert_text "Now choose your drop-off day."
+      within(reservation_slot_times("pickup")) do
+        assert_selector "button[data-slot-id]", count: 2
+        find("button[data-slot-id='#{noon.id}']").click
+        assert_selector "button[data-slot-id='#{noon.id}'][aria-pressed=true]"
+      end
+
+      # Reservations have to end on a later day, so clicking the pickup day again doesn't make it the drop-off day
+      within(reservation_slot_calendar) { find("button.date-item[data-date='#{pickup_date}']").click }
+      within(reservation_slot_times("drop-off")) { assert_text "Choose a drop-off day on the calendar." }
+      within(reservation_slot_times("pickup")) { assert_selector "button[data-slot-id='#{noon.id}'][aria-pressed=true]" }
+
+      # A day with only one slot picks it straight away
+      within(reservation_slot_calendar) { find("button.date-item[data-date='#{later_date}']").click }
+      within(reservation_slot_times("drop-off")) { assert_selector "button[data-slot-id='#{later.id}'][aria-pressed=true]" }
+      within(reservation_slot_calendar) do
+        assert_selector ".calendar-range.range-start button[data-date='#{pickup_date}']"
+        assert_selector ".calendar-range.range-end button[data-date='#{later_date}']"
+      end
+
+      # Clicking again starts over from the pickup day, keeping its time when it's the same day
+      assert_text "Choose a day to start over."
+      within(reservation_slot_calendar) { find("button.date-item[data-date='#{pickup_date}']").click }
+      within(reservation_slot_times("drop-off")) { assert_text "Choose a drop-off day on the calendar." }
+      within(reservation_slot_times("pickup")) { assert_selector "button[data-slot-id='#{noon.id}'][aria-pressed=true]" }
+      within(reservation_slot_calendar) { find("button.date-item[data-date='#{later_date}']").click }
+
+      assert_difference("Reservation.count", 1) do
+        click_on "Continue to Add Items"
+        assert_text "Reservation was successfully created."
+      end
+
+      reservation = Reservation.last!
+      assert_equal noon, reservation.pickup_event
+      assert_equal later, reservation.dropoff_event
+
+      # The saved slots are shown when editing
+      visit edit_account_reservation_path(reservation)
+      within(reservation_slot_calendar) do
+        assert_selector "button.date-item.active[data-date='#{pickup_date}']"
+        assert_selector "button.date-item.active[data-date='#{later_date}']"
+      end
+      within(reservation_slot_times("pickup")) do
+        assert_selector "button[data-slot-id='#{noon.id}'][aria-pressed=true]"
+        assert_selector "button[data-slot-id='#{morning.id}'][aria-pressed=false]"
+      end
+      within(reservation_slot_times("drop-off")) { assert_selector "button[data-slot-id='#{later.id}'][aria-pressed=true]" }
+    end
+
+    test "shows errors for pickup and drop-off when they aren't chosen" do
+      create_events
+
+      visit new_account_reservation_path
+      fill_in "Name", with: @attributes[:name]
+
+      assert_no_difference("Reservation.count") do
+        click_on "Continue to Add Items"
+        assert_text "Please correct the errors below!"
+      end
+
+      within(".form-group.has-error", text: "Pickup") do
+        assert_selector ".form-input-hint", exact_text: "can't be blank"
+      end
+      within(".form-group.has-error", text: "Drop-off") do
+        assert_selector ".form-input-hint", exact_text: "can't be blank"
+      end
+      # The calendar is still there to fix them with
+      assert_text "Choose your pickup day."
     end
 
     test "creating a reservation from an item pool page adds the item and returns to that page" do

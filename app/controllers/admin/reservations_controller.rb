@@ -78,7 +78,8 @@ module Admin
     end
 
     def set_reservation_slots
-      events = Event.appointment_slots.upcoming.to_a + Event.where(id: [@reservation.pickup_event_id, @reservation.dropoff_event_id]).to_a
+      # The reservation's own slots are included even once they've passed, but only once when they're also upcoming
+      events = Event.appointment_slots.upcoming.to_a | Event.where(id: [@reservation.pickup_event_id, @reservation.dropoff_event_id]).to_a
 
       @reservation_slots = events.group_by { |event| event.start.to_date }.map { |date, events|
         times = events.map { |event| [helpers.format_event_times(event), event.id] }

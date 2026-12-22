@@ -41,6 +41,23 @@ module Account
       assert_equal "This reservation has already been submitted and can't be deleted.", flash[:error]
     end
 
+    test "lists the reservation's slots once even when they're also upcoming" do
+      pickup, dropoff = [2.days, 5.days].map { |offset|
+        start = offset.from_now.at_noon
+        create(:event, calendar_id: Event.appointment_slot_calendar_id, start:, finish: start + 1.hour)
+      }
+      reservation = create(:reservation, member: @member, pickup_event: pickup, dropoff_event: dropoff)
+
+      get edit_account_reservation_url(reservation)
+
+      assert_response :success
+      %w[pickup_event_id dropoff_event_id].each do |field|
+        [pickup, dropoff].each do |event|
+          assert_select "#reservation_#{field} option[value='#{event.id}']", count: 1
+        end
+      end
+    end
+
     test "can edit and update a reservation that hasn't been submitted" do
       reservation = create(:reservation, member: @member)
 

@@ -58,6 +58,9 @@ application.register('password-visibility', PasswordVisibilityController)
 import ReservationDatesController from './reservation_dates_controller'
 application.register('reservation-dates', ReservationDatesController)
 
+import ReservationSlotsController from './reservation_slots_controller'
+application.register('reservation-slots', ReservationSlotsController)
+
 import SidebarController from './sidebar_controller'
 application.register('sidebar', SidebarController)
 
