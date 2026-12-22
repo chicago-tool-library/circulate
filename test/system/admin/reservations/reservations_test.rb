@@ -83,7 +83,7 @@ class AdminReservationsTest < ApplicationSystemTestCase
     reservation = create(:reservation, :approved)
 
     visit admin_reservation_url(reservation)
-    click_on "Review Notes"
+    click_on "Review Message"
 
     assert_text reservation.notes
   end
@@ -92,7 +92,7 @@ class AdminReservationsTest < ApplicationSystemTestCase
     reservation = create(:reservation, notes: "")
     visit admin_reservation_url(reservation)
 
-    refute_text "Review Notes"
+    refute_text "Review Message"
   end
 
   test "creating a reservation successfully" do

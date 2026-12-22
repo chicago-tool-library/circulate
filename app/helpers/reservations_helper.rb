@@ -69,8 +69,11 @@ module ReservationsHelper
     "#{reservation.started_at.to_fs(:month_day)} - #{reservation.ended_at.to_fs(:month_day)}"
   end
 
+  # Converted to the current time zone, since the event may have been loaded under a different one
+  # (e.g. before a mailer switched to the library's zone)
   def reservation_event_datetime(event)
-    "#{event.start.to_fs(:month_day_year)} #{event.start.to_fs(:hour)} - #{event.finish.to_fs(:hour)}"
+    start, finish = event.start.in_time_zone, event.finish.in_time_zone
+    "#{start.to_fs(:month_day_year)} #{start.to_fs(:hour)} - #{finish.to_fs(:hour)}"
   end
 
   private

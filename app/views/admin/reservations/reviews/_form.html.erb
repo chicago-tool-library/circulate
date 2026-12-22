@@ -1,5 +1,5 @@
 <%= form_with(model: reservation, url: [:admin, reservation, :review], builder: SpectreFormBuilder) do |form| %>
-  <%= form.text_area :notes %>
+  <%= form.text_area :notes, label: "Message to member", hint: "Emailed to the member along with whether their reservation was approved or not." %>
   <%= form.submit "Approve", name: "reservation[event]", value: "approve" %>
   <%= form.button "Reject", name: "reservation[event]", value: "reject" %>
 <% end %>

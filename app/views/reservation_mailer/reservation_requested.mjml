@@ -8,3 +8,39 @@
     <mj-text font-size="36px" line-height="40px" font-weight="bold" align="center"><%= @subject %></mj-text>
   </mj-column>
 </mj-section>
+
+<mj-section>
+  <mj-column>
+    <mj-text>
+      <p>Thanks for submitting <strong><%= @reservation.name %></strong>. <%= @reservation.status_description %></p>
+      <p>
+        <strong>Pickup:</strong> <%= reservation_event_datetime(@reservation.pickup_event) %><br>
+        <strong>Drop-off:</strong> <%= reservation_event_datetime(@reservation.dropoff_event) %>
+      </p>
+    </mj-text>
+
+    <mj-table font-size="16px" line-height="24px" color="#1D181A">
+      <tr style="border-bottom: 1px solid #ddd; text-align: left;">
+        <th style="padding: 6px 0;">Item</th>
+        <th style="padding: 6px 0; text-align: right;">Quantity</th>
+        <th style="padding: 6px 0; text-align: right;">Fee</th>
+      </tr>
+      <% @reservation_holds.each do |reservation_hold| %>
+        <tr>
+          <td style="padding: 6px 0;"><%= reservation_hold.item_pool.name %></td>
+          <td style="padding: 6px 0; text-align: right;"><%= reservation_hold.quantity %></td>
+          <td style="padding: 6px 0; text-align: right;"><%= reservation_fee_amount(reservation_hold.usage_fee) %></td>
+        </tr>
+      <% end %>
+      <tr style="border-top: 1px solid #ddd; font-weight: bold;">
+        <td style="padding: 6px 0;">Total</td>
+        <td style="padding: 6px 0; text-align: right;"><%= @item_quantity %></td>
+        <td style="padding: 6px 0; text-align: right;"><%= reservation_fee_amount(@usage_fee_total) %></td>
+      </tr>
+    </mj-table>
+
+    <mj-text>
+      <p><a href="<%= account_reservation_url(@reservation) %>">View your reservation</a></p>
+    </mj-text>
+  </mj-column>
+</mj-section>

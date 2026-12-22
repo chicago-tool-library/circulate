@@ -65,3 +65,8 @@
     gap: 0.4rem;
   }
 }
+
+// The status has a description under it, which needs to wrap rather than be cut off
+.item-panel .item-stats li.reservation-status-stat {
+  white-space: normal;
+}
