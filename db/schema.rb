@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -489,21 +489,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.bigint "creator_id", null: false
     t.text "description"
     t.bigint "library_id", null: false
-    t.decimal "max_reservable_percent", precision: 2, scale: 2
     t.string "name"
-    t.integer "number"
     t.text "other_names"
-    t.integer "periodic_fee_cents", default: 0, null: false
-    t.string "periodic_fee_currency", default: "USD", null: false
-    t.integer "periodic_fee_period", default: 1, null: false
     t.text "plain_text_description"
     t.integer "reservable_items_count", default: 0, null: false
     t.bigint "reservation_policy_id"
     t.boolean "uniquely_numbered", default: true, null: false
     t.integer "unnumbered_count"
     t.datetime "updated_at", null: false
+    t.integer "number"
     t.integer "usage_fee_cents", default: 0, null: false
     t.string "usage_fee_currency", default: "USD", null: false
+    t.integer "periodic_fee_cents", default: 0, null: false
+    t.string "periodic_fee_currency", default: "USD", null: false
+    t.integer "periodic_fee_period", default: 1, null: false
     t.index ["creator_id"], name: "index_item_pools_on_creator_id"
     t.index ["library_id"], name: "index_item_pools_on_library_id"
     t.index ["number", "library_id"], name: "index_item_pools_on_number_and_library_id", unique: true, where: "(number IS NOT NULL)"
@@ -765,12 +764,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
 
   create_table "reservation_holds", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.datetime "ended_at"
     t.bigint "item_pool_id", null: false
     t.bigint "library_id", null: false
     t.integer "quantity", default: 1, null: false
     t.bigint "reservation_id", null: false
-    t.datetime "started_at"
     t.datetime "updated_at", null: false
     t.index ["item_pool_id", "reservation_id"], name: "index_reservation_holds_on_item_pool_id_and_reservation_id", unique: true
     t.index ["item_pool_id"], name: "index_reservation_holds_on_item_pool_id"
@@ -805,6 +802,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.integer "minimum_start_distance", default: 2, null: false
     t.string "name", null: false
     t.datetime "updated_at", null: false
+    t.integer "maximum_items_per_reservation", default: 0, null: false
+    t.integer "buffer_days", default: 0, null: false
     t.index ["library_id", "name"], name: "index_reservation_policies_on_library_id_and_name", unique: true
     t.index ["library_id"], name: "index_reservation_policies_on_library_id"
   end

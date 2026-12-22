@@ -28,6 +28,7 @@ module Admin
 
     def create
       @reservation = Reservation.new(reservation_params)
+      staff_updating_holds
 
       if @reservation.save
         redirect_to admin_reservation_url(@reservation), success: "Reservation was successfully created."
@@ -40,7 +41,10 @@ module Admin
     end
 
     def update
-      if @reservation.update(reservation_params)
+      @reservation.assign_attributes(reservation_params)
+      staff_updating_holds
+
+      if @reservation.save
         redirect_to default_reservation_tab_path(@reservation), success: "Reservation was successfully updated."
       else
         @item_pools = ItemPool.all
@@ -57,6 +61,11 @@ module Admin
     end
 
     private
+
+    # Staff can go over the item limits that members are held to
+    def staff_updating_holds
+      @reservation.reservation_holds.each { |hold| hold.staff_updating = true }
+    end
 
     def set_reservation
       @reservation = Reservation.find(params[:id])

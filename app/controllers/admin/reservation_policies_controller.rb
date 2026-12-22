@@ -49,9 +49,11 @@ module Admin
 
     def reservation_policy_params
       params.require(:reservation_policy).permit(
+        :buffer_days,
         :default,
         :description,
         :maximum_duration,
+        :maximum_items_per_reservation,
         :maximum_start_distance,
         :minimum_start_distance,
         :name
