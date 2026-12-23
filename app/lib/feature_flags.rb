@@ -14,4 +14,11 @@ class FeatureFlags
   def self.stripe_payments_enabled?
     ENV["FEATURE_STRIPE_PAYMENTS"] == "on"
   end
+
+  # People make an account with just an email and password, then enroll in the
+  # tool library or in camping rentals from there. When this is off, /signup is
+  # the original wizard that ends in a tool library membership.
+  def self.account_first_signup_enabled?
+    ENV["FEATURE_ACCOUNT_FIRST_SIGNUP"] == "on"
+  end
 end

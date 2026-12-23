@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   devise_for :users, controllers: {sessions: "users/sessions", confirmations: "users/confirmations"}
 
   namespace :signup do
+    resource :account, only: [:new, :create]
     resources :members, only: [:new, :create]
     scope :documents do
       get :agreement, to: "documents#agreement"

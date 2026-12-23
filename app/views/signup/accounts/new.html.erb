@@ -1,0 +1,19 @@
+<div class="users-sign-in container">
+  <h2>Create Your Account</h2>
+  <p>All you need to start is an email and a password. Then you can join the tool library<%= ", rent camping gear, or both" if FeatureFlags.reservable_items_enabled? %>.</p>
+
+  <%= form_with(model: @form, url: signup_account_path, builder: SpectreFormBuilder) do |form| %>
+    <%= form.errors %>
+    <%= form.email_field :email, autofocus: true, autocomplete: "email", required: true %>
+    <%= password_visibility_field(form, :password, hint: "Use at least 6 characters", autocomplete: "new-password", required: true) %>
+    <%= password_visibility_field(form, :password_confirmation, label: "Repeat your password", autocomplete: "new-password", required: true) %>
+
+    <div class="actions text-center">
+      <%= form.submit "Create Account", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <div class="callout-box">
+    <p>Already have an account? <%= link_to "Sign in", new_user_session_path %>.</p>
+  </div>
+</div>

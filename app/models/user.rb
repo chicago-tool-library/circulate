@@ -35,6 +35,14 @@ class User < ApplicationRecord
     find_by(arel_table[:email].lower.eq(email.downcase))
   end
 
+  # People who sign up for just an account can look around and start enrolling
+  # right away. After this long they need to have confirmed their email.
+  UNCONFIRMED_ACCESS_PERIOD = 7.days
+
+  def self.allow_unconfirmed_access_for
+    FeatureFlags.account_first_signup_enabled? ? UNCONFIRMED_ACCESS_PERIOD : super
+  end
+
   def self.generate_temporary_password
     Devise.friendly_token.first(6)
   end

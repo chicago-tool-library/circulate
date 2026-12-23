@@ -148,6 +148,13 @@ class SpectreFormBuilder < ActionView::Helpers::FormBuilder
     end
   end
 
+  def email_field(method, options = {})
+    options[:class] = "form-input"
+    sequence_layout(method, options) do
+      super
+    end
+  end
+
   def password_field(method, options = {})
     options[:class] = "form-input"
     sequence_layout(method, options) do

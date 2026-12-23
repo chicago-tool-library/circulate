@@ -44,6 +44,7 @@
             <%= flash_message :alert, "error" %>
           </div>
 
+          <%= render(partial: "account/confirm_email_message") if user_signed_in? && !current_user.confirmed? %>
           <%= render(partial: "account/membership_renewal_message") if user_signed_in? %>
 
           <%= yield %>

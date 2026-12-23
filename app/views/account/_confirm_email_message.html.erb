@@ -1,0 +1,4 @@
+<div class="toast toast-warning confirm-email">
+  <p><strong>Please confirm your email.</strong> We sent a link to <%= current_user.email %>. Click it within a week to keep using your account.</p>
+  <%= button_to "Send It Again", user_confirmation_path, params: {user: {email: current_user.email}}, class: "btn" %>
+</div>
