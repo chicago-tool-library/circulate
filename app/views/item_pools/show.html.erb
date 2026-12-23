@@ -33,6 +33,8 @@
   <div class="reserve-item-form">
     <% if !user_signed_in? %>
       <p><%= link_to "Sign in", new_user_session_path %> to reserve this item.</p>
+    <% elsif current_member.nil? %>
+      <p>To reserve this item, <%= link_to "finish setting up your account", account_home_path %> first.</p>
     <% elsif current_reservation %>
       <% if @reservation_hold.persisted? %>
         <p>You have reserved <strong><%= @reservation_hold.quantity %></strong> of this item in your current reservation.</p>

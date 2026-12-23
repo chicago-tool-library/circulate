@@ -122,7 +122,7 @@
                   <br>
 
                   <%= tag.div [item.brand, item.model].select(&:present?).join(", ") %>
-                  <% if user_signed_in? %>
+                  <% if current_member %>
                     <%= render "for_later_list_items_index", item:, for_later_list_item: @for_later_list_items_by_item_id[item.id]&.first %>
                   <% end %>
                 <% end %>

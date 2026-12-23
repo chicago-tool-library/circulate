@@ -23,7 +23,7 @@
       <span class="text-small"><%= pluralize @item.active_holds.count, "hold" %></span>
     <% end %>
 
-    <% if user_signed_in? %>
+    <% if current_member %>
       <%= render "for_later_list_item_show", item: @item, for_later_list_item: current_user&.member&.for_later_list_items&.find_by(item: @item) %>
     <% end %>
   </h2>
@@ -32,7 +32,7 @@
 
     <div class="column col-4 col-sm-12">
       <%= render partial: "item_panel", locals: {item: @item} %>
-      <% if user_signed_in? && current_member.staff? %>
+      <% if current_member&.staff? %>
         <%= link_to "View as Librarian", admin_item_path(@item), class: "btn" %>
       <% end %>
     </div>
@@ -69,7 +69,7 @@
 
       <% if @item.holdable? %>
 
-        <% if user_signed_in? %>
+        <% if current_member %>
           <% current_user_has_checked_out = @item.checked_out_exclusive_loan && @item.checked_out_exclusive_loan.member == current_user.member %>
           <% borrow_policy_approval = current_user.member.borrow_policy_approvals.find_by(borrow_policy: @item.borrow_policy) %>
           <% borrow_policy_authorizer_result = BorrowPolicyAuthorizer.check(borrow_policy_approval:, member: current_user.member, borrow_policy: @item.borrow_policy) %>
@@ -170,6 +170,8 @@
               <% end %>
             </div>
           </div>
+        <% elsif user_signed_in? %>
+          <%= render partial: "items/place_hold_on/not_enrolled" %>
         <% else %>
           <%= render partial: "items/place_hold_on/not_logged_in" %>
         <% end %>

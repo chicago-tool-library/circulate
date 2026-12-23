@@ -49,6 +49,34 @@ module Account
       assert_nil controller.current_user, "expected the orphan user to be signed out"
     end
 
+    test "asks a user with no member record what they'd like to do" do
+      FeatureFlags.stub :account_first_signup_enabled?, true do
+        sign_in create(:member_user)
+
+        get account_home_url
+
+        assert_response :success
+        assert_select "#program-tools"
+        assert_select "#program-camping"
+        assert_select ".navigation-links a", text: "Get Started"
+        assert_select ".navigation-links a", text: "Loans", count: 0
+        assert_select ".navigation-links a", text: "Profile", count: 0
+      end
+    end
+
+    test "sends a user with no member record home from pages that need one" do
+      FeatureFlags.stub :account_first_signup_enabled?, true do
+        user = create(:member_user)
+        sign_in user
+
+        [account_loans_url, account_holds_url, account_member_url, account_reservations_url].each do |url|
+          get url
+          assert_redirected_to account_home_url
+          assert_equal user, controller.current_user
+        end
+      end
+    end
+
     test "shows updates on the home page" do
       create(:library_update, published: true, body: "some good news")
       create(:library_update, published: false, body: "some old news")

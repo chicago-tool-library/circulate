@@ -300,4 +300,15 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#item-pool-#{item_pool.id} .item-info", text: /Tent\s+\(1\)/
     assert_select ".tree-nav a", text: /Camping\W+\(1\)/
   end
+
+  test "shows camping gear to someone with an account who hasn't joined yet" do
+    sign_in create(:member_user)
+
+    get item_pools_url
+    assert_response :success
+
+    get item_pool_url(create(:item_pool))
+    assert_response :success
+    assert_select ".reserve-item-form a[href='#{account_home_path}']"
+  end
 end

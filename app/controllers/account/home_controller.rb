@@ -1,6 +1,10 @@
 module Account
   class HomeController < BaseController
+    skip_before_action :require_member, if: -> { FeatureFlags.account_first_signup_enabled? }
+
     def index
+      return render(:get_started) unless current_member
+
       @library_updates = LibraryUpdate.published.newest_first
       @loans = current_member.loans.checked_out
       @ready_holds_count = current_member.holds.active.started.count

@@ -22,7 +22,7 @@
           <% if FeatureFlags.reservable_items_enabled? %>
             <%= navbar_link_to "Camping Inventory", item_pools_path %>
           <% end %>
-          <% if user_signed_in? %>
+          <% if current_member %>
             <%= navbar_link_to "Loans", account_loans_path %>
             <%= navbar_link_to "Holds", account_holds_path %>
             <% if current_library.allow_appointments? %>
@@ -40,7 +40,7 @@
       <li class="navigation-link-group">
         <span class="link-group-label" id="nav-membership-label">Membership</span>
         <ul aria-labelledby="nav-membership-label">
-          <% if user_signed_in? %>
+          <% if current_member %>
             <%= navbar_link_to "Profile", account_member_path %>
             <% if FeatureFlags.stripe_payments_enabled? %>
               <%= navbar_link_to "Payment Methods", account_payment_methods_path %>
@@ -48,6 +48,11 @@
             <%= navbar_link_to "Agreement", account_agreement_path %>
             <%= navbar_link_to "Code of Conduct", account_code_of_conduct_path %>
             <%= navbar_link_to "Borrow Policy", account_borrow_policy_path %>
+            <% if current_user.admin? %>
+              <%= navbar_link_to "Librarian View", admin_dashboard_path %>
+            <% end %>
+          <% elsif user_signed_in? %>
+            <%= navbar_link_to "Get Started", account_home_path %>
             <% if current_user.admin? %>
               <%= navbar_link_to "Librarian View", admin_dashboard_path %>
             <% end %>

@@ -23,6 +23,19 @@ class ItemsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "shows items to someone with an account who hasn't joined yet" do
+    sign_in create(:member_user)
+    item = create(:item)
+
+    get items_url
+    assert_response :success
+
+    get item_url(item)
+    assert_response :success
+    assert_select "a[href='#{account_home_path}']", text: "finish joining the tool library"
+    assert_select "form[action*='#{account_holds_path}']", count: 0
+  end
+
   test "attempting to view a category that doesn't exist" do
     get items_url(category: 999999)
 

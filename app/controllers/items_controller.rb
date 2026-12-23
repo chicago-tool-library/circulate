@@ -18,7 +18,7 @@ class ItemsController < ApplicationController
     @categories = CategoryNode.with_items
     @pagy, @items = pagy(item_scope)
     @for_later_list_items_by_item_id = {}
-    if user_signed_in?
+    if current_member
       @for_later_list_items_by_item_id = current_member.for_later_list_items.where(item_id: @items.map(&:id)).group_by(&:item_id) || {}
     end
 
@@ -33,7 +33,7 @@ class ItemsController < ApplicationController
 
     set_page_attr :title, "#{@item.name} (#{@item.complete_number})"
 
-    if user_signed_in?
+    if current_member
       @current_hold = current_member.active_holds.active.where(item_id: @item.id).first
       @current_hold_count = current_member.active_holds.active_hold_count_for_item(@item).to_i
     end

@@ -1,0 +1,18 @@
+<div class="columns program-cards">
+  <% if current_library.allow_members? %>
+    <div class="column col-6 col-sm-12">
+      <section class="callout-box program-card" id="program-tools">
+        <h2 class="h4">Join the tool library</h2>
+        <p>Borrow drills, saws, sewing machines, and more for a year. Membership is pay-what-you-can.</p>
+      </section>
+    </div>
+  <% end %>
+  <% if FeatureFlags.reservable_items_enabled? %>
+    <div class="column col-6 col-sm-12">
+      <section class="callout-box program-card" id="program-camping">
+        <h2 class="h4">Rent camping gear</h2>
+        <p>Reserve tents, sleeping bags, and stoves for your trip. You pay for each trip, and you don't need a membership.</p>
+      </section>
+    </div>
+  <% end %>
+</div>
