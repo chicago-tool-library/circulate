@@ -66,6 +66,23 @@ def seed_library(library, email_suffix = "", postal_code = "60609")
     ))
     Membership.create!(member: expires_in_one_week_member, started_at: 351.days.ago, ended_at: 14.days.since)
 
+    # For trying out account-first signup: someone who only has an account, someone partway through joining the tool
+    # library, and someone who only rents camping gear.
+    User.create!(email: "just_an_account#{email_suffix}@example.com", password: "password", **confirmed_email_attrs)
+
+    joining_user = User.create!(email: "still_joining#{email_suffix}@example.com", password: "password", **confirmed_email_attrs)
+    Member.create!(member_attrs.merge(
+      email: joining_user.email, full_name: "Still Joining", preferred_name: "Joining", user: joining_user
+    ))
+    joining_user.enrollments.create!(program: "tools", orientation_completed_at: Time.current)
+
+    camping_user = User.create!(email: "camping_renter#{email_suffix}@example.com", password: "password", **confirmed_email_attrs)
+    camping_member = Member.create!(member_attrs.merge(
+      email: camping_user.email, full_name: "Camping Renter", preferred_name: "Camping", user: camping_user
+    ))
+    DemographicResponse.create!(member: camping_member)
+    camping_user.enrollments.create!(program: "camping", completed_at: Time.current)
+
     # Hardcoding this value (the value of which is "password") means that user sessions aren't invalidated when running
     # bin/setup and you won't have to log in again.
     User.update_all(encrypted_password: "$2a$11$7iZBpCm6HGkC0B4fSbJCCen2IalyVwtDraM249IArh36CSQyqXuOa")

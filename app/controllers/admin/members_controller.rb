@@ -35,17 +35,24 @@ module Admin
       @member = Member.new(member_params)
 
       Member.transaction do
-        user = User.new(
-          email: @member.email,
-          password: Devise.friendly_token,
-          role: :member
-        )
-        user.skip_confirmation!  # Admin-created users are pre-verified
+        user = account_without_member || User.new(email: @member.email, role: :member)
+        own_account = user.persisted? && user.confirmed?
+
+        # Until an email is confirmed, whoever picked the password for that
+        # account might not be the person staff are helping.
+        unless own_account
+          user.password = Devise.friendly_token
+          user.skip_confirmation!  # Admin-created users are pre-verified
+        end
         @member.user = user
 
         if @member.save && user.save
-          user.send_reset_password_instructions
-          redirect_to [:admin, @member], success: "Member was successfully created. A password reset email has been sent.", status: :see_other
+          if own_account
+            redirect_to [:admin, @member], success: "Member was successfully created and connected to the account they already had.", status: :see_other
+          else
+            user.send_reset_password_instructions
+            redirect_to [:admin, @member], success: "Member was successfully created. A password reset email has been sent.", status: :see_other
+          end
         else
           raise ActiveRecord::Rollback
         end
@@ -79,6 +86,12 @@ module Admin
 
     def set_member
       @member = Member.find(params[:id])
+    end
+
+    # Someone who signed up online but hasn't filled out a profile yet
+    def account_without_member
+      user = User.find_by(email: @member.email.to_s.strip.downcase)
+      user if user && user.member.nil?
     end
 
     def member_params

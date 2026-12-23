@@ -56,6 +56,43 @@ module Admin
       assert_equal "Reset password instructions", mail.subject
     end
 
+    test "connects a new member to the account they already made online" do
+      account = create(:user, email: "nora@example.com")
+      password = account.encrypted_password
+      ActionMailer::Base.deliveries.clear
+
+      assert_difference "Member.count" => 1, "User.count" => 0 do
+        post admin_members_url, params: {member: attributes_for(:member, email: "Nora@example.com")}
+      end
+
+      assert_equal account, Member.last.user
+      assert_equal password, account.reload.encrypted_password
+      assert_empty ActionMailer::Base.deliveries
+    end
+
+    test "resets the password on an online account whose email was never confirmed" do
+      account = create(:user, :unconfirmed, email: "nora@example.com")
+      ActionMailer::Base.deliveries.clear
+
+      assert_difference "Member.count" => 1, "User.count" => 0 do
+        post admin_members_url, params: {member: attributes_for(:member, email: "nora@example.com")}
+      end
+
+      account = User.find(account.id)
+      assert_equal account, Member.last.user
+      assert account.confirmed?
+      refute account.valid_password?("password")
+      assert_equal ["Reset password instructions"], ActionMailer::Base.deliveries.map(&:subject)
+    end
+
+    test "shows when someone rents camping gear" do
+      create(:enrollment, :completed, user: @member.user, program: "camping")
+
+      get admin_member_url(@member)
+      assert_select ".member-stats li", /Signed up for camping rentals/
+      assert_select ".member-membership", /hasn't joined the tool library/
+    end
+
     test "should show member" do
       get admin_member_url(@member)
       assert_response :success

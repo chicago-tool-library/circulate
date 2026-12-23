@@ -61,6 +61,9 @@
           <% end %>
         </li>
       <% end %>
+      <% if member.user&.rents_camping_gear? %>
+        <li><%= feather_icon "sun" %> Signed up for camping rentals</li>
+      <% end %>
     </ul>
 
     <h6>Borrow Policy Approvals</h6>

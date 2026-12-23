@@ -259,6 +259,9 @@ During development, you will probably want to log into the app as various users 
 - Member with loans `member_with_loans@example.com`
 - Member with holds and loans `member_with_holds_and_loans@example.com`
 - Member with an upcoming appointment `member_with_appointment@example.com`
+- Someone with an account who hasn't joined anything `just_an_account@example.com`
+- Someone partway through joining the tool library `still_joining@example.com`
+- Camping gear renter with no membership `camping_renter@example.com`
 
 These users are associated with the first seed library, Chicago Tool Library. A similar set of users can be used to log in to
 the second seed library, Denver Tool Library, by appending `.denver` to the username portion of the email address (for example, `admin.denver@example.com`).

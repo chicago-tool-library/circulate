@@ -52,6 +52,10 @@ class User < ApplicationRecord
     enrollments.find_by(program:)
   end
 
+  def rents_camping_gear?
+    enrollment_in(:camping)&.completed? || false
+  end
+
   # Someone who started with an account has to finish joining the tool library
   # before they can ask for tools. Members from before enrollments don't.
   def needs_tool_enrollment?
@@ -64,7 +68,7 @@ class User < ApplicationRecord
   def needs_camping_enrollment?
     return member.nil? unless FeatureFlags.account_first_signup_enabled?
 
-    !ProgramStatus.new(self, :camping).joined?
+    !rents_camping_gear?
   end
 
   def roles

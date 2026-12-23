@@ -9,6 +9,11 @@
       <p class="float-left"><i class="icon icon-stop"></i> Member's membership has ended.</p>
       <p class="float-right"><%= link_to "Renew Membership", new_admin_member_membership_path(member) %></p>
     </div>
+  <% elsif member.user&.rents_camping_gear? %>
+    <div class="toast member-membership clearfix">
+      <p class="float-left">Member rents camping gear and hasn't joined the tool library.</p>
+      <p class="float-right"><%= link_to "Create Membership", new_admin_member_membership_path(member) %></p>
+    </div>
   <% else %>
     <div class="toast member-membership clearfix">
       <p class="float-left"><i class="icon icon-stop"></i> Member needs to start a membership.</p>
