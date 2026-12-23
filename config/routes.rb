@@ -158,6 +158,10 @@ Rails.application.routes.draw do
         resource :lookup, only: :show
         resources :memberships, only: [:index, :new, :create]
         resources :payments, only: [:new, :create]
+        if FeatureFlags.staff_payments_enabled?
+          resources :counter_payments, only: :create
+          resources :card_charges, only: :create if FeatureFlags.stripe_payments_enabled?
+        end
         resource :verification, only: [:edit, :update]
         resources :appointments, only: [:index, :create]
         resources :notifications, only: :index

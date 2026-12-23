@@ -20,6 +20,7 @@
         <th class="text-right fees">Fees</th>
         <th class="text-right fees left-lined">Square</th>
         <th class="text-right fees">Cash</th>
+        <th class="text-right fees">Stripe</th>
       </tr>
     </thead>
     <tbody>
@@ -32,6 +33,7 @@
           <td class="text-right fees"><%= ma.renewal_membership_total&.format %></td>
           <td class="text-right fees left-lined"><%= ma.square_total&.format %></td>
           <td class="text-right fees"><%= ma.cash_total&.format %></td>
+          <td class="text-right fees"><%= ma.stripe_total&.format %></td>
         </tr>
       <% end %>
     <tfoot>
@@ -43,6 +45,7 @@
         <td class="text-right fees"><%= Money.new(adjustments.map(&:renewal_membership_total).compact.sum).format %></td>
         <td class="text-right fees"><%= Money.new(adjustments.map(&:square_total).compact.sum).format %></td>
         <td class="text-right fees"><%= Money.new(adjustments.map(&:cash_total).compact.sum).format %></td>
+        <td class="text-right fees"><%= Money.new(adjustments.map(&:stripe_total).compact.sum).format %></td>
       </tr>
     </tfoot>
   </table>

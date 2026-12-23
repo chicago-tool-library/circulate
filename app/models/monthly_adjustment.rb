@@ -7,6 +7,7 @@ class MonthlyAdjustment < ApplicationRecord
   monetize :payment_total_cents
   monetize :square_total_cents
   monetize :cash_total_cents
+  monetize :stripe_total_cents
 
   scope :chronologically, -> { order(:year, :month) }
 

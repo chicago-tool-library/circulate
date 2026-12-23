@@ -1,4 +1,6 @@
 class StripeCheckout
+  class ChargeIncompleteError < StandardError; end
+
   attr_accessor :client
 
   def self.build
@@ -45,6 +47,32 @@ class StripeCheckout
     })
     Result.success(payment_methods)
   rescue Stripe::InvalidRequestError => e
+    Result.failure(e)
+  end
+
+  # Charges a saved card while the member isn't at a payment form.
+  #
+  # Stripe replays the first response to an idempotency key, so retrying with the same key after a
+  # dropped connection can't charge twice. A new attempt after a decline needs a new key.
+  def charge(payment_method, amount, idempotency_key:, description:, metadata: {})
+    payment_intent = client.v1.payment_intents.create({
+      amount: amount.cents,
+      currency: "usd",
+      customer: payment_method.user.stripe_customer_id,
+      payment_method: payment_method.stripe_id,
+      payment_method_types: ["card"],
+      off_session: true,
+      confirm: true,
+      description: description,
+      metadata: metadata
+    }, {idempotency_key: idempotency_key})
+
+    if payment_intent.status == "succeeded"
+      Result.success(payment_intent)
+    else
+      Result.failure(ChargeIncompleteError.new("Payment is #{payment_intent.status}"))
+    end
+  rescue Stripe::StripeError => e
     Result.failure(e)
   end
 

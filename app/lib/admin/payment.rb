@@ -14,7 +14,7 @@ module Admin
     validates_inclusion_of :payment_source, in: payment_sources
 
     def amount
-      Money.new(amount_dollars.to_i * 100)
+      Money.from_amount(amount_dollars.to_d)
     end
   end
 end

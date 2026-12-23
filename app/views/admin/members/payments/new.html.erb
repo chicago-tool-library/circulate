@@ -1,9 +1,68 @@
-<h1>Create a Payment</h1>
+<% content_for :header do %>
+  <%= index_header "Take a payment" do %>
+    <%= link_to "Back to #{preferred_or_default_name(@member)}", admin_member_path(@member), class: "btn" %>
+  <% end %>
+<% end %>
 
-<p>The member's account balance is <%= @amount_due.format %>. <strong>Any amount over this balance will be recorded as a donation</strong>.</p>
+<p><%= preferred_or_default_name(@member) %> owes <%= @amount_due.format %>. <strong>Any amount over this will be recorded as a donation</strong>.</p>
 
-<%= form_with model: @payment, url: admin_member_payments_path(@member), builder: SpectreFormBuilder do |form| %>
-  <%= form.money_field :amount_dollars, label: "Payment amount", class: "input-lg" %>
+<% if @card_charge %>
+  <h2 class="h3 mt-5">Charge a saved card</h2>
+  <% if @payment_methods.any? %>
+    <%= form_with model: @card_charge, url: admin_member_card_charges_path(@member), id: "card-charge", data: {turbo_confirm: "Charge this member's card now?"}, builder: SpectreFormBuilder do |form| %>
+      <%= form.hidden_field :token %>
+      <%= form.money_field :amount_dollars, label: "Amount to charge" %>
+      <%= form.select :payment_method_id,
+            options_for_select(@payment_methods.map { |pm| ["#{pm.display_brand.titleize} #{pm.last_four}, expires #{pm.expire_month}/#{pm.expire_year}", pm.id] }, @card_charge.payment_method_id),
+            label: "Card" %>
+      <%= form.actions do %>
+        <%= form.submit "Charge Card" %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p>This member has no saved card.</p>
+  <% end %>
+<% end %>
+
+<% if FeatureFlags.staff_payments_enabled? %>
+  <h2 class="h3 mt-5">Paid on Square at the counter</h2>
+  <% if @square_sales.nil? %>
+    <p>We couldn't load sales from Square. You can still record the payment by hand below.</p>
+  <% elsif @square_sales.empty? %>
+    <p>Square has no unmatched sales from the last 24 hours.</p>
+  <% else %>
+    <p>These Square sales from the last 24 hours aren't matched to a member yet. Pick the one this member just paid.</p>
+    <table class="table square-sales">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Paid with</th>
+          <th class="text-right">Amount</th>
+          <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @square_sales.each do |sale| %>
+          <tr id="square-sale-<%= sale.id %>">
+            <td><%= sale.taken_at.strftime("%a %-l:%M %p") %></td>
+            <td><%= sale.tender %></td>
+            <td class="text-right">
+              <%= sale.amount.format %>
+              <% if sale.amount == @amount_due %><span class="label label-success">matches what's owed</span><% end %>
+            </td>
+            <td class="text-right">
+              <%= button_to "Record this sale", admin_member_counter_payments_path(@member), params: {square_payment_id: sale.id}, class: "btn btn-sm" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+<% end %>
+
+<h2 class="h3 mt-5">Record by hand</h2>
+<%= form_with model: @payment, url: admin_member_payments_path(@member), id: "manual-payment", builder: SpectreFormBuilder do |form| %>
+  <%= form.money_field :amount_dollars, label: "Payment amount" %>
   <%= form.select :payment_source, options_for_select(adjustment_payment_source_options, @payment.payment_source || "cash"), prompt: true %>
 
   <%= form.actions do %>

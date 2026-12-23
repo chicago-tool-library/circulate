@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_190100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -18,7 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
   create_enum "adjustment_kind", ["fine", "membership", "donation", "payment", "usage_fee"]
-  create_enum "adjustment_source", ["cash", "square", "forgiveness"]
+  create_enum "adjustment_source", ["cash", "square", "forgiveness", "stripe"]
   create_enum "answer_type", ["text", "integer"]
   create_enum "borrow_policy_approval_status", ["approved", "rejected", "requested", "revoked"]
   create_enum "item_attachment_kind", ["manual", "parts_list", "other"]
@@ -79,10 +79,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.enum "kind", null: false, enum_type: "adjustment_kind"
     t.bigint "member_id", null: false
     t.enum "payment_source", enum_type: "adjustment_source"
+    t.string "square_payment_id"
     t.string "square_transaction_id"
+    t.string "stripe_payment_intent_id"
     t.datetime "updated_at", null: false
     t.index ["adjustable_type", "adjustable_id"], name: "index_adjustments_on_adjustable_type_and_adjustable_id"
     t.index ["member_id"], name: "index_adjustments_on_member_id"
+    t.index ["square_payment_id"], name: "index_adjustments_on_square_payment_id", unique: true
+    t.index ["stripe_payment_intent_id"], name: "index_adjustments_on_stripe_payment_intent_id", unique: true
   end
 
   create_table "agreement_acceptances", force: :cascade do |t|
@@ -1070,7 +1074,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
       sum((- adjustments.amount_cents)) FILTER (WHERE ((adjustments.kind = 'membership'::adjustment_kind) AND (adjustments.adjustable_id <> first_memberships.first_membership_id))) AS renewal_membership_total_cents,
       COALESCE(sum(adjustments.amount_cents) FILTER (WHERE (adjustments.kind = 'payment'::adjustment_kind)), (0)::bigint) AS payment_total_cents,
       COALESCE(sum(adjustments.amount_cents) FILTER (WHERE ((adjustments.kind = 'payment'::adjustment_kind) AND (adjustments.payment_source = 'square'::adjustment_source))), (0)::bigint) AS square_total_cents,
-      COALESCE(sum(adjustments.amount_cents) FILTER (WHERE ((adjustments.kind = 'payment'::adjustment_kind) AND (adjustments.payment_source = 'cash'::adjustment_source))), (0)::bigint) AS cash_total_cents
+      COALESCE(sum(adjustments.amount_cents) FILTER (WHERE ((adjustments.kind = 'payment'::adjustment_kind) AND (adjustments.payment_source = 'cash'::adjustment_source))), (0)::bigint) AS cash_total_cents,
+      COALESCE(sum(adjustments.amount_cents) FILTER (WHERE ((adjustments.kind = 'payment'::adjustment_kind) AND (adjustments.payment_source = 'stripe'::adjustment_source))), (0)::bigint) AS stripe_total_cents
      FROM (adjustments
        LEFT JOIN ( SELECT members.id AS member_id,
               min(memberships.id) AS first_membership_id

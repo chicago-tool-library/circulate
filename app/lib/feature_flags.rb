@@ -14,4 +14,9 @@ class FeatureFlags
   def self.stripe_payments_enabled?
     ENV["FEATURE_STRIPE_PAYMENTS"] == "on"
   end
+
+  # Staff taking and recording payments from a member's page
+  def self.staff_payments_enabled?
+    ENV["FEATURE_STAFF_PAYMENTS"] == "on"
+  end
 end
