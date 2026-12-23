@@ -1,0 +1,19 @@
+<div class="columns app-body">
+  <div class="column col-8 col-sm-12 col-mx-auto">
+    <p>We are a lot like your local public library, except instead of lending out books, we offer tools such as drills, saws, sewing machines, crock pots, and microphones.</p>
+
+    <div class="callout-box">
+      <h5>Membership Requirements</h5>
+      <ul>
+        <li>You must be at least 18 years of age.</li>
+        <li>You must reside in the City of <%= current_library.city %> and provide proof of address.</li>
+        <li>You must provide a form of photo identification.</li>
+      </ul>
+    </div>
+
+    <p>It takes a few minutes. We save each step, so you can stop and come back whenever you like.</p>
+
+    <%= button_to "Start", enrollment_program_path(program), class: "btn btn-primary btn-block btn-lg" %>
+    <%= link_to "Back to My Account", account_home_path, class: "btn btn-link btn-block mt-2" %>
+  </div>
+</div>

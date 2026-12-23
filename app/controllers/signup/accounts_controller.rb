@@ -20,7 +20,7 @@ module Signup
 
       if @form.save
         sign_in @form.user
-        redirect_to account_home_url, success: "Your account is ready!", status: :see_other
+        redirect_to after_signup_path, success: "Your account is ready!", status: :see_other
       else
         render :new, status: :unprocessable_content
       end
@@ -30,6 +30,13 @@ module Signup
 
     def form_params
       params.require(:account_signup_form).permit(:email, :password, :password_confirmation)
+    end
+
+    # People who followed a link to a program go back to it. Any other page
+    # they came from can wait until they've seen what their account can do.
+    def after_signup_path
+      location = stored_location_for(:user).to_s
+      location.start_with?("/enroll/") ? location : account_home_path
     end
 
     def require_account_first_signup

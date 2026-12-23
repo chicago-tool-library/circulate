@@ -19,6 +19,7 @@ class User < ApplicationRecord
 
   has_one :member
   has_many :payment_methods
+  has_many :enrollments, dependent: :destroy
 
   # Adapted from https://github.com/heartcombo/devise/blob/main/lib/devise/models/validatable.rb
   # so we can scope email uniqueness to library_id
@@ -45,6 +46,18 @@ class User < ApplicationRecord
 
   def self.generate_temporary_password
     Devise.friendly_token.first(6)
+  end
+
+  def enrollment_in(program)
+    enrollments.find_by(program:)
+  end
+
+  # Someone who started with an account has to finish joining the tool library
+  # before they can ask for tools. Members from before enrollments don't.
+  def needs_tool_enrollment?
+    return true if member.nil?
+
+    FeatureFlags.account_first_signup_enabled? && member.memberships.none? && enrollments.exists?
   end
 
   def roles

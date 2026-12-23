@@ -9,7 +9,8 @@ module Users
     def new
       if request.referer.present?
         referer = URI.parse(request.referer)
-        if referer.host == request.host
+        # Signing up already remembers where someone was headed
+        if referer.host == request.host && referer.path != new_signup_account_path
           store_location_for(:user, request.referer)
         end
       end

@@ -11,6 +11,11 @@ module Account
     def create
       @item = Item.find(params[:item_id])
 
+      if current_user.needs_tool_enrollment?
+        redirect_to enrollment_program_url("tools"), status: :see_other
+        return
+      end
+
       unless @item.holds_enabled
         redirect_to item_path(@item), error: "Can't be placed on hold", status: :see_other
         return

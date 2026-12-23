@@ -50,9 +50,13 @@
           <% end %>
         </div>
 
-        <p>
-          <%= link_to (last ? "Continue" : "Next question"), next_url, class: "btn btn-primary btn-block btn-lg" %>
-        </p>
+        <% if last && local_assigns[:continue_method] == :post %>
+          <%= button_to "Continue", next_url, class: "btn btn-primary btn-block btn-lg" %>
+        <% else %>
+          <p>
+            <%= link_to (last ? "Continue" : "Next question"), next_url, class: "btn btn-primary btn-block btn-lg" %>
+          </p>
+        <% end %>
       <% end %>
     </div>
 

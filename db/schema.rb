@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -21,6 +21,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
   create_enum "adjustment_source", ["cash", "square", "forgiveness"]
   create_enum "answer_type", ["text", "integer"]
   create_enum "borrow_policy_approval_status", ["approved", "rejected", "requested", "revoked"]
+  create_enum "enrollment_program", ["tools", "camping"]
   create_enum "item_attachment_kind", ["manual", "parts_list", "other"]
   create_enum "item_retired_reason", ["not_returned", "broken", "upgraded", "used_up", "unknown"]
   create_enum "item_status", ["pending", "active", "maintenance", "retired", "missing"]
@@ -322,6 +323,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
     t.datetime "updated_at", null: false
     t.string "google_doc_url"
     t.index ["library_id", "code"], name: "index_documents_on_library_id_and_code"
+  end
+
+  create_table "enrollments", force: :cascade do |t|
+    t.bigint "library_id", null: false
+    t.bigint "user_id", null: false
+    t.enum "program", null: false, enum_type: "enrollment_program"
+    t.datetime "orientation_completed_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id"], name: "index_enrollments_on_library_id"
+    t.index ["user_id", "program"], name: "index_enrollments_on_user_id_and_program", unique: true
   end
 
   create_table "events", force: :cascade do |t|
@@ -941,6 +954,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_210000) do
   add_foreign_key "borrow_policy_approvals", "members"
   add_foreign_key "categories", "categories", column: "parent_id"
   add_foreign_key "categorizations", "categories"
+  add_foreign_key "enrollments", "libraries"
+  add_foreign_key "enrollments", "users"
   add_foreign_key "for_later_list_items", "items"
   add_foreign_key "for_later_list_items", "members"
   add_foreign_key "gift_memberships", "memberships"

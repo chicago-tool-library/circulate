@@ -9,6 +9,7 @@
       </div>
     <% end %>
     <div class="column col-6 col-md-12">
+        <%= render "program_summary" if FeatureFlags.account_first_signup_enabled? %>
         <div class="rule-list">
         <h2 class="h4">Account Summary</h2>
         <ul>

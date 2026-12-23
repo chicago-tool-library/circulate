@@ -1,0 +1,8 @@
+<div class="instructions">
+  <p class="main">You've joined the tool library!</p>
+  <div class="divider"></div>
+</div>
+<div class="verification-instructions">
+  <p>Thank you for signing up as a member of <%= current_library.name %>. We are excited to have you!</p>
+  <%= render "signup/confirmations/instructions", library: current_library, email_confirmed: current_user.confirmed? %>
+</div>

@@ -23,6 +23,24 @@ Rails.application.routes.draw do
     get "/", to: "home#index"
   end
 
+  # Joining a program from an account. See Enrollment for the order of the steps.
+  scope "enroll/:program", module: "enrollments", as: "enrollment", constraints: {program: /tools|camping/} do
+    get "/", to: "programs#show", as: :program
+    post "/", to: "programs#create", as: nil
+    resource :orientation, only: [:show, :create]
+    get "quiz", to: "quizzes#show"
+    get "quiz/:number", to: "quizzes#question", as: :quiz_question
+    post "quiz/:number", to: "quizzes#answer", as: nil
+    resource :profile, only: [:show, :update]
+    resource :agreement, only: [:show, :create]
+    resource :payment, only: [:show, :create] do
+      get :callback
+      post :skip
+    end
+    resource :redemption, only: [:new, :create]
+    resource :confirmation, only: :show
+  end
+
   namespace :account do
     resources :appointments, only: [:index, :new, :create, :edit, :update, :destroy]
     resources :borrow_policy_approvals, only: [:create]

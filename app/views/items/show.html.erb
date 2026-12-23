@@ -69,7 +69,7 @@
 
       <% if @item.holdable? %>
 
-        <% if current_member %>
+        <% if user_signed_in? && !current_user.needs_tool_enrollment? %>
           <% current_user_has_checked_out = @item.checked_out_exclusive_loan && @item.checked_out_exclusive_loan.member == current_user.member %>
           <% borrow_policy_approval = current_user.member.borrow_policy_approvals.find_by(borrow_policy: @item.borrow_policy) %>
           <% borrow_policy_authorizer_result = BorrowPolicyAuthorizer.check(borrow_policy_approval:, member: current_user.member, borrow_policy: @item.borrow_policy) %>

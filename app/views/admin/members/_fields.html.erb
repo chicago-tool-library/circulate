@@ -11,7 +11,15 @@
 
   <div class="columns form-group">
     <div class="column col-sm-12 col-6">
-      <%= form.text_field :email %>
+      <% if local_assigns[:account_email] %>
+        <div class="form-group">
+          <span class="form-label">Email</span>
+          <p class="mb-0"><%= account_email %></p>
+          <div class="form-input-hint">This is the email for your account</div>
+        </div>
+      <% else %>
+        <%= form.text_field :email %>
+      <% end %>
     </div>
     <div class="column col-sm-12 col-6">
       <%= form.text_field :phone_number, value: format_phone_number(form.object.phone_number), hint: "10 digits; include area code" %>

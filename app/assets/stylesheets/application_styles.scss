@@ -330,6 +330,22 @@ legend {
   .step-item {
     margin-left: 0;
   }
+
+  // There isn't room for every label on a phone, so only name the current step
+  @media (max-width: 480px) {
+    .step-item {
+      min-width: 0;
+    }
+    .step-item:not(.active) a {
+      text-indent: -9999px;
+    }
+    .step-item.active a {
+      display: flex;
+      justify-content: center;
+      overflow: visible;
+      white-space: nowrap;
+    }
+  }
 }
 
 .signup-logo {
@@ -921,4 +937,9 @@ ul.breadcrumb {
   .orientation-preview-exit {
     flex-shrink: 0;
   }
+}
+
+.program-card,
+.program-summary {
+  padding: 1rem 1.5rem;
 }

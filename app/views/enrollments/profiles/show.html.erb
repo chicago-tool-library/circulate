@@ -1,0 +1,20 @@
+<div class="columns">
+  <div class="column col-8 col-sm-12 col-mx-auto">
+    <div class="instructions">
+      <% if @member.persisted? %>
+        <p class="main">Please check that this is still right.</p>
+      <% else %>
+        <p class="main">Tell us who you are and how to reach you.</p>
+      <% end %>
+      <div class="divider"></div>
+    </div>
+
+    <%= form_with(model: @member, url: enrollment_profile_path(program), method: :patch, builder: SpectreFormBuilder) do |form| %>
+      <%= render "admin/members/fields", form: form, account_email: @member.email %>
+
+      <%= form.actions do %>
+        <%= form.submit "Save and Continue" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

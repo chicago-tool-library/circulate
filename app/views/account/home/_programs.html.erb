@@ -1,9 +1,11 @@
 <div class="columns program-cards">
   <% if current_library.allow_members? %>
+    <% state = ProgramStatus.new(current_user, :tools).state %>
     <div class="column col-6 col-sm-12">
       <section class="callout-box program-card" id="program-tools">
         <h2 class="h4">Join the tool library</h2>
         <p>Borrow drills, saws, sewing machines, and more for a year. Membership is pay-what-you-can.</p>
+        <%= program_link "tools", state, class: "btn btn-primary btn-block" %>
       </section>
     </div>
   <% end %>

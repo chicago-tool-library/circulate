@@ -11,6 +11,7 @@
     <% end %>
     <%= javascript_include_tag "application", "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag "application", media: "all", "data-turbo-track": "reload" %>
+    <%= yield :head %>
   </head>
 
   <body>
@@ -24,6 +25,7 @@
             <h1><%= @page_title %></h1>
           </div>
           <%= render "shared/steps", steps: @steps unless @hide_steps %>
+          <%= yield :below_steps %>
         </div>
       </div>
 

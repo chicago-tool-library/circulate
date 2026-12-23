@@ -1,1 +1,1 @@
-<p>To place this item on hold, <%= link_to "finish joining the tool library", account_home_path %> first.</p>
+<p>To place this item on hold, <%= link_to "finish joining the tool library", FeatureFlags.account_first_signup_enabled? ? enrollment_program_path("tools") : account_home_path %> first.</p>

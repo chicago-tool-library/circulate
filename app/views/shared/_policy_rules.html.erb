@@ -39,8 +39,12 @@
       <%= render "documents/content", document: document %>
     <% end %>
 
-    <p>
-      <%= link_to "Continue", continue_url, class: "btn btn-primary btn-block btn-lg" %>
-    </p>
+    <% if local_assigns[:continue_method] == :post %>
+      <%= button_to "Continue", continue_url, class: "btn btn-primary btn-block btn-lg" %>
+    <% else %>
+      <p>
+        <%= link_to "Continue", continue_url, class: "btn btn-primary btn-block btn-lg" %>
+      </p>
+    <% end %>
   </div>
 </div>

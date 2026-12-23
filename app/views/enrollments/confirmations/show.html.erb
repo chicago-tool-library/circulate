@@ -1,0 +1,10 @@
+<div class="columns">
+  <div class="column col-8 col-sm-12 col-mx-auto">
+    <%= render program %>
+
+    <p>If you have any questions, please email us at <%= mail_to current_library.email %>.</p>
+    <p>See you at the library!</p>
+
+    <%= link_to "Go to My Account", account_home_path, class: "btn btn-primary btn-block btn-lg" %>
+  </div>
+</div>

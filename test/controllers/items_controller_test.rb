@@ -30,9 +30,11 @@ class ItemsControllerTest < ActionDispatch::IntegrationTest
     get items_url
     assert_response :success
 
-    get item_url(item)
+    FeatureFlags.stub(:account_first_signup_enabled?, true) do
+      get item_url(item)
+    end
     assert_response :success
-    assert_select "a[href='#{account_home_path}']", text: "finish joining the tool library"
+    assert_select "a[href='#{enrollment_program_path("tools")}']", text: "finish joining the tool library"
     assert_select "form[action*='#{account_holds_path}']", count: 0
   end
 

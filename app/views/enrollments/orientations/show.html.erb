@@ -1,0 +1,3 @@
+<%= render "shared/policy_rules", document: @document,
+      continue_url: quiz_enabled? ? enrollment_quiz_path(program) : enrollment_orientation_path(program),
+      continue_method: quiz_enabled? ? :get : :post %>

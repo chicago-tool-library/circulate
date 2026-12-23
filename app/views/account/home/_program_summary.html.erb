@@ -1,0 +1,11 @@
+<div class="callout-box program-summary">
+  <h2 class="h4">Your Programs</h2>
+  <ul>
+    <% state = ProgramStatus.new(current_user, :tools).state %>
+    <li id="program-tools">
+      <strong>Tool library:</strong>
+      <%= tools_status_text(state) %>
+      <%= program_link "tools", state, class: "btn btn-sm" if current_library.allow_members? %>
+    </li>
+  </ul>
+</div>
