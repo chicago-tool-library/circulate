@@ -25,6 +25,8 @@ module Enrollments
       @enrollment.update!(orientation_completed_at: Time.current)
       return if step == :profile
       @member = create(:member, user: @user, email: @user.email)
+      return if step == :demographics
+      DemographicResponse.create!(member: @member)
       return if step == :agreement
       @member.acceptances.create!(terms: "1")
     end
@@ -56,10 +58,15 @@ module Enrollments
       assert_difference("Member.count", 1) do
         patch enrollment_profile_url("tools"), params: {member: @member_params.merge(email: "someone-else@example.com")}
       end
-      assert_redirected_to enrollment_agreement_url("tools")
+      assert_redirected_to enrollment_demographics_url("tools")
       member = @user.reload.member
       assert_equal @user.email, member.email
       assert_equal "Nora Quill", member.full_name
+
+      follow_redirect!
+      patch enrollment_demographics_url("tools"), params: {demographics: {age_range: "35 to 44", race_ethnicity: ["", "Asian"], heard_from: ""}}
+      assert_redirected_to enrollment_agreement_url("tools")
+      assert_equal({"age_range" => "35 to 44", "race_ethnicity" => ["Asian"]}, member.reload.demographic_response.answers)
 
       follow_redirect!
       post enrollment_agreement_url("tools"), params: {agreement_acceptance: {terms: "1"}}
@@ -115,6 +122,14 @@ module Enrollments
       assert_response :unprocessable_content
       assert_select ".has-error"
       refute @user.reload.member
+    end
+
+    test "can leave every background question blank" do
+      enroll_up_to :demographics
+
+      patch enrollment_demographics_url("tools")
+      assert_redirected_to enrollment_agreement_url("tools")
+      assert_equal({}, @member.reload.demographic_response.answers)
     end
 
     test "has to accept the agreement" do

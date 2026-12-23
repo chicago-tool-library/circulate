@@ -11,6 +11,7 @@ Rails.application.config.filter_parameters += [
   :crypt,
   :cvc,
   :cvv,
+  :demographics,
   :email,
   :name,
   :otp,

@@ -8,7 +8,7 @@
 # way nobody repeats a step when they join a second program.
 class Enrollment < ApplicationRecord
   STEPS = {
-    "tools" => [:orientation, :profile, :agreement, :payment]
+    "tools" => [:orientation, :profile, :demographics, :agreement, :payment]
   }
 
   belongs_to :user
@@ -28,6 +28,7 @@ class Enrollment < ApplicationRecord
     case step
     when :orientation then orientation_completed_at.present?
     when :profile then member.present?
+    when :demographics then member&.demographic_response.present?
     when :agreement then member.present? && member.acceptances.exists?
     when :payment then completed? || (member.present? && member.memberships.exists?)
     end

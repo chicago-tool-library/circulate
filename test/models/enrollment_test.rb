@@ -18,7 +18,11 @@ class EnrollmentTest < ActiveSupport::TestCase
     assert_equal :profile, @enrollment.next_step
 
     member = create(:member, user: @user)
-    @user.reload
+    @user.association(:member).target = member
+    assert_equal :demographics, @enrollment.next_step
+
+    DemographicResponse.create!(member:)
+    member.reload
     assert_equal :agreement, @enrollment.next_step
 
     member.acceptances.create!(terms: "1")
@@ -28,7 +32,7 @@ class EnrollmentTest < ActiveSupport::TestCase
 
   test "skips paying when the library doesn't take payments" do
     @enrollment.library.stub :allow_payments?, false do
-      assert_equal [:orientation, :profile, :agreement], @enrollment.steps
+      assert_equal [:orientation, :profile, :demographics, :agreement], @enrollment.steps
     end
   end
 

@@ -25,6 +25,8 @@ class Member < ApplicationRecord
   has_many :for_later_list_items, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :for_later_listed_items, through: :for_later_list_items, source: :item
 
+  has_one :demographic_response, dependent: :destroy
+
   has_many :reservations, dependent: :destroy
   has_many :reservation_holds, through: :reservations
 

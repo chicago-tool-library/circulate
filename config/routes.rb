@@ -32,6 +32,7 @@ Rails.application.routes.draw do
     get "quiz/:number", to: "quizzes#question", as: :quiz_question
     post "quiz/:number", to: "quizzes#answer", as: nil
     resource :profile, only: [:show, :update]
+    resource :demographics, only: [:show, :update]
     resource :agreement, only: [:show, :create]
     resource :payment, only: [:show, :create] do
       get :callback

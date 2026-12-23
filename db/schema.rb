@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -312,6 +312,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_200000) do
     t.index ["categorized_id"], name: "index_categorizations_on_categorized_id"
     t.index ["category_id", "categorized_type", "categorized_id"], name: "index_categorizations_on_category_and_categorized", unique: true
     t.index ["category_id"], name: "index_categorizations_on_category_id"
+  end
+
+  create_table "demographic_responses", force: :cascade do |t|
+    t.bigint "library_id", null: false
+    t.bigint "member_id", null: false
+    t.jsonb "answers", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["library_id"], name: "index_demographic_responses_on_library_id"
+    t.index ["member_id"], name: "index_demographic_responses_on_member_id", unique: true
   end
 
   create_table "documents", force: :cascade do |t|
@@ -954,6 +964,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_200000) do
   add_foreign_key "borrow_policy_approvals", "members"
   add_foreign_key "categories", "categories", column: "parent_id"
   add_foreign_key "categorizations", "categories"
+  add_foreign_key "demographic_responses", "libraries"
+  add_foreign_key "demographic_responses", "members"
   add_foreign_key "enrollments", "libraries"
   add_foreign_key "enrollments", "users"
   add_foreign_key "for_later_list_items", "items"

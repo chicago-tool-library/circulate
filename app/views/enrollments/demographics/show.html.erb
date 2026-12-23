@@ -1,0 +1,35 @@
+<div class="columns">
+  <div class="column col-8 col-sm-12 col-mx-auto">
+    <div class="instructions">
+      <p class="main">Tell us a little about yourself.</p>
+      <p class="sub">This helps us understand who we're reaching. Every question is optional, and your answers don't show up on your member profile.</p>
+      <div class="divider"></div>
+    </div>
+
+    <%= form_with(url: enrollment_demographics_path(program), method: :patch) do |form| %>
+      <% DemographicResponse::QUESTIONS.each do |question| %>
+        <% answer = @response.answers[question.key] %>
+        <% if question.multiple %>
+          <fieldset class="form-group">
+            <legend class="form-label"><%= question.label %></legend>
+            <% question.options.each_with_index do |option, index| %>
+              <label class="form-checkbox">
+                <%= check_box_tag "demographics[#{question.key}][]", option, Array(answer).include?(option), id: "demographics_#{question.key}_#{index}" %>
+                <i class="form-icon"></i> <%= option %>
+              </label>
+            <% end %>
+          </fieldset>
+        <% else %>
+          <div class="form-group">
+            <%= label_tag "demographics_#{question.key}", question.label, class: "form-label" %>
+            <%= select_tag "demographics[#{question.key}]", options_for_select(question.options, answer), include_blank: "I'd rather not say", id: "demographics_#{question.key}", class: "form-select" %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <div class="form-buttons">
+        <%= form.submit "Save and Continue", class: "btn btn-primary btn-block btn-lg" %>
+      </div>
+    <% end %>
+  </div>
+</div>

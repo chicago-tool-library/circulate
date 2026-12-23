@@ -9,6 +9,7 @@ module Enrollments
       orientation: "Rules",
       quiz: "Quiz",
       profile: "Profile",
+      demographics: "About You",
       agreement: "Agreement",
       payment: "Payment",
       complete: "Complete"
