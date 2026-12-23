@@ -54,7 +54,11 @@
       <div class="rule-list">
         <h2 class="h3">How do reservations work?</h2>
         <ul>
-          <li>You must have an active camping membership to make a reservation.</li>
+          <% if FeatureFlags.account_first_signup_enabled? %>
+            <li>You need to <%= link_to_if current_user.needs_camping_enrollment?, "sign up to rent camping gear", enrollment_program_path("camping") %> once before your first reservation. You don't need a membership.</li>
+          <% else %>
+            <li>You must have an active camping membership to make a reservation.</li>
+          <% end %>
           <li>Camping items can be reserved for use on specific days.</li>
           <li>Reservations are picked up and dropped off at scheduled appointments.</li>
         </ul>

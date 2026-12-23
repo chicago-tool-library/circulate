@@ -12,6 +12,7 @@ module Enrollments
       demographics: "About You",
       agreement: "Agreement",
       payment: "Payment",
+      card: "Card",
       complete: "Complete"
     }
 
@@ -71,12 +72,13 @@ module Enrollments
       elsif (step = @enrollment.next_step)
         redirect_to public_send(:"enrollment_#{step}_url", program), status: :see_other
       else
-        finish_without_payment
+        finish_enrollment
       end
     end
 
-    # Leaves staff a pending membership to start when the member comes in to pay
-    def finish_without_payment
+    # Joining the tool library without paying leaves staff a pending membership
+    # to start when the member comes in.
+    def finish_enrollment
       completed = @enrollment.complete! do
         Membership.create_for_member(current_member) if @enrollment.tools? && current_member.memberships.none?
       end
@@ -103,7 +105,7 @@ module Enrollments
     end
 
     def set_page_title
-      @page_title = "Join the Tool Library"
+      @page_title = (program == "tools") ? "Join the Tool Library" : "Rent Camping Gear"
     end
   end
 end

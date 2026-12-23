@@ -7,5 +7,16 @@
       <%= tools_status_text(state) %>
       <%= program_link "tools", state, class: "btn btn-sm" if current_library.allow_members? %>
     </li>
+    <% if FeatureFlags.reservable_items_enabled? %>
+      <% state = ProgramStatus.new(current_user, :camping).state %>
+      <li id="program-camping">
+        <strong>Camping gear:</strong>
+        <% if state == :enrolled %>
+          ready to reserve <%= link_to "Browse Camping Gear", item_pools_path, class: "btn btn-sm" %>
+        <% else %>
+          not signed up yet <%= program_link "camping", state, class: "btn btn-sm" %>
+        <% end %>
+      </li>
+    <% end %>
   </ul>
 </div>

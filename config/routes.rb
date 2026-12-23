@@ -39,6 +39,9 @@ Rails.application.routes.draw do
       post :skip
     end
     resource :redemption, only: [:new, :create]
+    resource :card, only: [:show, :create] do
+      get :callback
+    end
     resource :confirmation, only: :show
   end
 

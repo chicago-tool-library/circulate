@@ -60,6 +60,7 @@ end
 
 def scrub_data
   Note.delete_all
+  DemographicResponse.delete_all
 
   # Contains emails and phone numbers
   Notification.delete_all

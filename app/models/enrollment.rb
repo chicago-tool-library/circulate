@@ -8,7 +8,8 @@
 # way nobody repeats a step when they join a second program.
 class Enrollment < ApplicationRecord
   STEPS = {
-    "tools" => [:orientation, :profile, :demographics, :agreement, :payment]
+    "tools" => [:orientation, :profile, :demographics, :agreement, :payment],
+    "camping" => [:profile, :demographics, :agreement, :card]
   }
 
   belongs_to :user
@@ -21,7 +22,13 @@ class Enrollment < ApplicationRecord
   delegate :member, to: :user
 
   def steps
-    STEPS.fetch(program).reject { |step| step == :payment && !library.allow_payments? }
+    STEPS.fetch(program).select { |step|
+      case step
+      when :payment then library.allow_payments?
+      when :card then FeatureFlags.stripe_payments_enabled?
+      else true
+      end
+    }
   end
 
   def step_done?(step)
@@ -30,6 +37,7 @@ class Enrollment < ApplicationRecord
     when :profile then member.present?
     when :demographics then member&.demographic_response.present?
     when :agreement then member.present? && member.acceptances.exists?
+    when :card then completed?
     when :payment then completed? || (member.present? && member.memberships.exists?)
     end
   end

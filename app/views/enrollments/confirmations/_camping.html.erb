@@ -1,0 +1,11 @@
+<div class="instructions">
+  <p class="main">You're ready to rent camping gear!</p>
+  <div class="divider"></div>
+</div>
+<div class="verification-instructions">
+  <p>Next, pick your dates and choose what to bring. We'll have it ready for you to pick up.</p>
+  <% unless current_user.confirmed? %>
+    <p><strong>Please confirm your email address.</strong> We sent a link to <%= current_user.email %>.</p>
+  <% end %>
+  <%= link_to "Browse Camping Gear", item_pools_path, class: "btn btn-primary btn-block btn-lg mb-2" %>
+</div>

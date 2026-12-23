@@ -1,0 +1,27 @@
+<%# Stripe's own card fields, so card numbers never reach us. Stripe sends people to return_url once the card is saved. %>
+<%= content_for :head do %>
+  <script src="https://js.stripe.com/basil/stripe.js"></script>
+  <meta name="stripe-client-key" content="<%= ENV["STRIPE_PUBLISHABLE_KEY"] %>">
+  <%# The card fields need Stripe's script to be there first, so arrive here with a full page load %>
+  <meta name="turbo-visit-control" content="reload">
+<% end %>
+
+<%= form_with id: "payment-form",
+      builder: SpectreFormBuilder,
+      data: {
+        controller: "stripe",
+        stripe_intent_secret_value: intent_secret,
+        stripe_return_url_value: return_url,
+        action: "submit->stripe#submit"
+      } do |f| %>
+  <div data-stripe-target="elements">
+    <!-- placeholder for Elements -->
+  </div>
+  <%= f.actions do %>
+    <%= f.submit submit_label, class: "btn btn-primary" %>
+    <%= yield %>
+  <% end %>
+  <div data-stripe-target="errors">
+    <!-- Display error message to your customers here -->
+  </div>
+<% end %>

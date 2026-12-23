@@ -39,10 +39,12 @@
   </div>
 </fieldset>
 
-<fieldset>
-  <legend>Borrowing Interests</legend>
-  <%= form.text_area :desires, label: "What kind of tools are you interested in borrowing, today or sometime the future?", hint: "We want to know if we don't have something you are interested in borrowing" %>
-</fieldset>
+<% unless local_assigns[:hide_tool_interests] %>
+  <fieldset>
+    <legend>Borrowing Interests</legend>
+    <%= form.text_area :desires, label: "What kind of tools are you interested in borrowing, today or sometime the future?", hint: "We want to know if we don't have something you are interested in borrowing" %>
+  </fieldset>
+<% end %>
 
 <fieldset>
   <legend>Loan Reminders</legend>

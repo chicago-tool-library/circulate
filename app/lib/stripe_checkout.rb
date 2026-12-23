@@ -20,7 +20,10 @@ class StripeCheckout
     # Nobody has cards in Stripe until they've started adding one
     return if user.stripe_customer_id.blank?
 
-    list_payment_methods(user).value.each do |pm|
+    result = list_payment_methods(user)
+    return result if result.failure?
+
+    result.value.each do |pm|
       next unless pm.card
 
       payment_method = user.payment_methods.find_or_initialize_by(stripe_id: pm.id)
@@ -47,7 +50,7 @@ class StripeCheckout
       type: "card"
     })
     Result.success(payment_methods)
-  rescue Stripe::InvalidRequestError => e
+  rescue Stripe::StripeError => e
     Result.failure(e)
   end
 
@@ -59,7 +62,7 @@ class StripeCheckout
     })
 
     Result.success(setup_intent.client_secret)
-  rescue Stripe::InvalidRequestError => e
+  rescue Stripe::StripeError => e
     Result.failure(e)
   end
 end

@@ -60,6 +60,13 @@ class User < ApplicationRecord
     FeatureFlags.account_first_signup_enabled? && member.memberships.none? && enrollments.exists?
   end
 
+  # Renting camping gear takes an enrollment of its own
+  def needs_camping_enrollment?
+    return member.nil? unless FeatureFlags.account_first_signup_enabled?
+
+    !ProgramStatus.new(self, :camping).joined?
+  end
+
   def roles
     case role
     when "member"

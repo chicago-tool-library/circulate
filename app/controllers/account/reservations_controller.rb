@@ -2,6 +2,7 @@ module Account
   class ReservationsController < BaseController
     include Pagy::Backend
 
+    before_action :require_camping_enrollment, only: %i[new create]
     before_action :set_reservation, only: %i[show edit update destroy]
     before_action :require_editable_reservation, only: %i[edit update]
 
@@ -83,6 +84,10 @@ module Account
       unless @reservation.editable_by_member?
         redirect_to account_reservation_url(@reservation), error: "This reservation has already been submitted and can't be changed."
       end
+    end
+
+    def require_camping_enrollment
+      redirect_to enrollment_program_url("camping"), status: :see_other if current_user.needs_camping_enrollment?
     end
 
     def set_required_answers

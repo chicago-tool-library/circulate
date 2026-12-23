@@ -30,7 +30,7 @@ module Enrollments
     end
 
     def skip
-      finish_without_payment
+      finish_enrollment
     end
 
     def callback

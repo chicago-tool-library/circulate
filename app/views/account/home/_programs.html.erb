@@ -14,6 +14,7 @@
       <section class="callout-box program-card" id="program-camping">
         <h2 class="h4">Rent camping gear</h2>
         <p>Reserve tents, sleeping bags, and stoves for your trip. You pay for each trip, and you don't need a membership.</p>
+        <%= program_link "camping", ProgramStatus.new(current_user, :camping).state, class: "btn btn-primary btn-block" %>
       </section>
     </div>
   <% end %>

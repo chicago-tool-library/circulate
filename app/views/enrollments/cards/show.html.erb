@@ -1,0 +1,26 @@
+<div class="columns">
+  <div class="column col-8 col-sm-12 col-mx-auto">
+    <div class="instructions">
+      <p class="main">Save a card for your camping rentals.</p>
+      <p class="sub">We won't charge anything now. You pay for each trip, based on what you rent and for how long.</p>
+      <div class="divider"></div>
+    </div>
+
+    <% if @payment_method %>
+      <p class="saved-card"><%= feather_icon "credit-card" %> You already have a <%= @payment_method.display_brand.to_s.titleize %> ending in <strong><%= @payment_method.last_four %></strong> on file.</p>
+      <%= button_to "Use This Card", enrollment_card_path(program), class: "btn btn-primary btn-block btn-lg" %>
+      <p class="text-center mt-2">You can change it any time under Payment Methods in your account.</p>
+    <% else %>
+      <% if @intent_secret %>
+        <%= render layout: "payment_methods/stripe_form", locals: {intent_secret: @intent_secret, return_url: callback_enrollment_card_url(program), submit_label: "Save Card and Finish"} do %>
+        <% end %>
+        <div class="divider text-center" data-content="OR"></div>
+      <% else %>
+        <p>We can't save cards right now. You can finish signing up and add one later from your account.</p>
+      <% end %>
+
+      <p>Rather not save a card? You can pay in person when you pick up your gear.</p>
+      <%= button_to "Finish Without a Card", enrollment_card_path(program), class: "btn btn-block" %>
+    <% end %>
+  </div>
+</div>

@@ -10,7 +10,7 @@
     </div>
 
     <%= form_with(model: @member, url: enrollment_profile_path(program), method: :patch, builder: SpectreFormBuilder) do |form| %>
-      <%= render "admin/members/fields", form: form, account_email: @member.email %>
+      <%= render "admin/members/fields", form: form, account_email: @member.email, hide_tool_interests: program == "camping" %>
 
       <%= form.actions do %>
         <%= form.submit "Save and Continue" %>
