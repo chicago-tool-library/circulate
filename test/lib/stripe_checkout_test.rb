@@ -92,6 +92,15 @@ class StripeCheckoutTest < ActiveSupport::TestCase
     refute_equal original_expire_year, payment_method.expire_year
   end
 
+  test "#sync_payment_methods doesn't ask stripe about someone who has never added a card" do
+    user = create(:user, stripe_customer_id: nil)
+
+    # WebMock and VCR would raise if this made a request
+    StripeCheckout.new("sk_test_1234").sync_payment_methods(user)
+
+    assert_empty user.payment_methods
+  end
+
   test "#list_payment_methods returns the payment methods in stripe" do
     stripe_checkout = StripeCheckout.new(ENV.fetch("STRIPE_API_KEY"))
     user = create(:user, stripe_customer_id: nil)

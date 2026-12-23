@@ -53,9 +53,10 @@ Rails.application.routes.draw do
           resource :submission
         end
       end
-      if FeatureFlags.stripe_payments_enabled?
-        resources :payment_methods, only: [:index, :new, :create, :destroy]
-      end
+    end
+
+    if FeatureFlags.stripe_payments_enabled?
+      resources :payment_methods, only: [:index, :new, :create, :destroy]
     end
   end
 

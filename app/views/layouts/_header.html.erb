@@ -53,6 +53,9 @@
             <% end %>
           <% elsif user_signed_in? %>
             <%= navbar_link_to "Get Started", account_home_path %>
+            <% if FeatureFlags.stripe_payments_enabled? %>
+              <%= navbar_link_to "Payment Methods", account_payment_methods_path %>
+            <% end %>
             <% if current_user.admin? %>
               <%= navbar_link_to "Librarian View", admin_dashboard_path %>
             <% end %>

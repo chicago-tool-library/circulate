@@ -1,5 +1,8 @@
 module Account
   class PaymentMethodsController < BaseController
+    # Cards belong to the user, so people can save one before they join anything
+    skip_before_action :require_member, if: -> { FeatureFlags.account_first_signup_enabled? }
+
     def new
       @result = checkout.prepare_to_collect_payment_info(current_user)
       unless @result.success?

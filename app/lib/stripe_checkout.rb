@@ -17,6 +17,9 @@ class StripeCheckout
   end
 
   def sync_payment_methods(user)
+    # Nobody has cards in Stripe until they've started adding one
+    return if user.stripe_customer_id.blank?
+
     list_payment_methods(user).value.each do |pm|
       next unless pm.card
 
