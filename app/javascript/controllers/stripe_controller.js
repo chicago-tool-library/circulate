@@ -25,7 +25,13 @@ export default class extends Controller {
     this.elements = this.client.elements(options)
 
     // Create and mount the Payment Element
-    const paymentElementOptions = { layout: 'accordion' }
+    const paymentElementOptions = {
+      layout: 'accordion',
+      // Link remembers people in the browser, so on a shared computer the next
+      // person would see the last one's email and card. It also adds a bank
+      // option, and we only keep cards.
+      wallets: { link: 'never' },
+    }
     const paymentElement = this.elements.create(
       'payment',
       paymentElementOptions
