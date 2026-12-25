@@ -6,6 +6,9 @@ class Appointment < ApplicationRecord
 
   belongs_to :member
 
+  # Appointments have no library_id, so they are scoped to the current library through their member.
+  default_scope { where(member: Member.all) }
+
   # Backstop window for holds whose items have been pulled but not yet checked
   # out. Matches the default hold duration so a pulled item is held for the
   # member roughly as long as a fresh hold would be.
