@@ -130,10 +130,12 @@ class MembershipRenewalTest < ApplicationSystemTestCase
     assert_content "Your payment of $42.00"
     assert_content "See you at the library!"
 
+    @member.reload
+
     assert_emails 1
     assert_delivered_email(to: @member.email) do |html, text|
       assert_includes html, "Thank you for renewing"
-      assert_includes html, "Your payment of $42.00"
+      assert_includes text, "Your payment of $42.00"
     end
 
     assert_equal 2, @member.memberships.count
@@ -167,7 +169,7 @@ class MembershipRenewalTest < ApplicationSystemTestCase
     assert_emails 1
     assert_delivered_email(to: @member.email) do |html, text|
       assert_includes html, "Thank you for renewing"
-      assert_includes html, "Your payment of $42.00"
+      assert_includes text, "Your payment of $42.00"
     end
 
     assert_equal 2, @member.memberships.count

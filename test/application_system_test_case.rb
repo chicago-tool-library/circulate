@@ -103,7 +103,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       page.find("p", text: "order_id")
       return
     rescue Capybara::ElementNotFound
-      attempt = 1
+      attempt += 1
       if attempt > 2
         raise
       end
