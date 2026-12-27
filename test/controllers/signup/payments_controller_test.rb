@@ -3,6 +3,7 @@ require "test_helper"
 module Signup
   class PaymentsControllerTest < ActionDispatch::IntegrationTest
     include Devise::Test::IntegrationHelpers
+    include SquareHelper
 
     setup do
       create(:agreement_document)
@@ -89,7 +90,7 @@ module Signup
       mock_result.expect :value, Money.new(1234)
 
       mock_checkout = Minitest::Mock.new
-      mock_checkout.expect(:fetch_order, mock_result, order_id: "abcd1234")
+      mock_checkout.expect(:fetch_order, mock_result, order_id: "abcd1234", member_id: @member.id)
 
       SquareCheckout.stub :new, mock_checkout do
         assert_difference "Membership.count" => 1, "Adjustment.count" => 2 do
@@ -111,7 +112,7 @@ module Signup
       mock_result.expect :error, [{code: "ERROR_CODE"}]
 
       mock_checkout = Minitest::Mock.new
-      mock_checkout.expect :fetch_order, mock_result, order_id: String
+      mock_checkout.expect :fetch_order, mock_result, order_id: String, member_id: Integer
 
       SquareCheckout.stub :new, mock_checkout do
         assert_no_difference ["Membership.count", "Adjustment.count"] do
@@ -149,7 +150,7 @@ module Signup
       mock_result.expect :error, [{code: "NOT_FOUND"}]
 
       mock_checkout = Minitest::Mock.new
-      mock_checkout.expect :fetch_order, mock_result, order_id: String
+      mock_checkout.expect :fetch_order, mock_result, order_id: String, member_id: Integer
 
       SquareCheckout.stub :new, mock_checkout do
         assert_no_difference ["Membership.count", "Adjustment.count"] do
@@ -173,7 +174,7 @@ module Signup
         mock_result.expect :error, [{code: "NOT_FOUND"}]
 
         mock_checkout = Minitest::Mock.new
-        mock_checkout.expect :fetch_order, mock_result, order_id: String
+        mock_checkout.expect :fetch_order, mock_result, order_id: String, member_id: Integer
 
         SquareCheckout.stub :new, mock_checkout do
           get callback_signup_payments_url, params: {orderId: "abcd1234"}
@@ -191,6 +192,62 @@ module Signup
           refute session[:attempts]
         end
       end
+    end
+
+    test "someone else's payment doesn't count" do
+      stub_square_orders("order-1" => square_order(create(:member))) do
+        assert_no_difference ["Membership.count", "Adjustment.count"] do
+          get callback_signup_payments_url, params: {orderId: "order-1"}
+        end
+      end
+
+      assert_redirected_to signup_confirmation_url
+      assert_match(/There was an error processing your payment/, flash[:error])
+    end
+
+    test "a payment that wasn't for a membership doesn't count" do
+      stub_square_orders("order-1" => square_order(@member).except(:reference_id)) do
+        assert_no_difference ["Membership.count", "Adjustment.count"] do
+          get callback_signup_payments_url, params: {orderId: "order-1"}
+        end
+      end
+
+      assert_redirected_to signup_confirmation_url
+      assert_match(/There was an error processing your payment/, flash[:error])
+    end
+
+    test "a payment only counts once when Square's redirect arrives twice" do
+      Membership.create_for_member(@member, amount: Money.new(4200), source: "square", square_transaction_id: "order-1")
+
+      stub_square_orders("order-1" => square_order(@member)) do
+        assert_no_enqueued_emails do
+          assert_no_difference ["Membership.count", "Adjustment.count"] do
+            get callback_signup_payments_url, params: {orderId: "order-1"}
+          end
+        end
+      end
+
+      assert_redirected_to signup_confirmation_url
+      assert_nil flash[:error]
+      assert_equal 4200, session[:amount]
+    end
+
+    test "records the payment once Square can find the order" do
+      stub_square_orders({}) do
+        2.times do
+          get callback_signup_payments_url, params: {orderId: "order-1"}
+          assert_response :success
+        end
+      end
+
+      stub_square_orders("order-1" => square_order(@member)) do
+        assert_difference "Membership.count" => 1, "Adjustment.count" => 2 do
+          get callback_signup_payments_url, params: {orderId: "order-1"}
+        end
+      end
+
+      assert_redirected_to signup_confirmation_url
+      assert_equal Money.new(4200), @member.reload.pending_membership.amount
     end
   end
 end

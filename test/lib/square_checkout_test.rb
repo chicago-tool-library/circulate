@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SquareCheckoutTest < ActiveSupport::TestCase
+  include SquareHelper
+
   test "generates a checkout URL" do
     member = create(:member)
     amount = Money.new(4200)
@@ -110,6 +112,7 @@ class SquareCheckoutTest < ActiveSupport::TestCase
 
   test "handles a successful charge" do
     mock_body_order = Minitest::Mock.new
+    mock_body_order.expect :[], "20240101-1234", [:reference_id]
     mock_body_order.expect :[], [{amount_money: {amount: 1200, currency: "USD"}}], [:tenders]
 
     mock_body = Minitest::Mock.new
@@ -127,7 +130,7 @@ class SquareCheckoutTest < ActiveSupport::TestCase
 
     Square::Client.stub :new, mock_client do
       checkout = SquareCheckout.new(access_token: "SQ_ACCESS_TOKEN", location_id: "SQ_LOCATION_ID")
-      result = checkout.fetch_order(order_id: "order-12345")
+      result = checkout.fetch_order(order_id: "order-12345", member_id: 1234)
 
       assert result.success?
       assert_equal Money.new(1200), result.value
@@ -153,7 +156,7 @@ class SquareCheckoutTest < ActiveSupport::TestCase
 
     Square::Client.stub :new, mock_client do
       checkout = SquareCheckout.new(access_token: "SQ_ACCESS_TOKEN", location_id: "SQ_LOCATION_ID")
-      result = checkout.fetch_order(order_id: "order-12345")
+      result = checkout.fetch_order(order_id: "order-12345", member_id: 1234)
 
       assert result.failure?
       assert_equal "ERRORS", result.error
@@ -162,6 +165,27 @@ class SquareCheckoutTest < ActiveSupport::TestCase
     assert_mock mock_response
     assert_mock mock_client
     assert_mock mock_orders
+  end
+
+  test "only returns orders created for the member" do
+    member = create(:member)
+    orders = {
+      "theirs" => square_order(member),
+      "similar" => square_order(member).merge(reference_id: "20240101-1#{member.id}"),
+      "undated" => square_order(member).merge(reference_id: member.id.to_s),
+      "unreferenced" => square_order(member).except(:reference_id)
+    }
+
+    stub_square_orders(orders) do
+      checkout = SquareCheckout.new(access_token: "SQ_ACCESS_TOKEN", location_id: "SQ_LOCATION_ID")
+
+      assert_equal Money.new(4200), checkout.fetch_order(order_id: "theirs", member_id: member.id).value
+      %w[similar undated unreferenced].each do |order_id|
+        result = checkout.fetch_order(order_id:, member_id: member.id)
+        assert result.failure?, "#{order_id} should be refused"
+        assert_equal "WRONG_MEMBER", result.error.first[:code]
+      end
+    end
   end
 
   test "generates a checkout URL in the sandbox environment", :remote do
@@ -180,11 +204,10 @@ class SquareCheckoutTest < ActiveSupport::TestCase
     assert result.success?
   end
 
-  test "fetches an order from the sandbox environment", :remote do
+  test "finds an order in the sandbox environment and sees it's for someone else", :remote do
     checkout = SquareCheckout.new(access_token: ENV["SQUARE_ACCESS_TOKEN"], location_id: ENV["SQUARE_LOCATION_ID"], environment: "sandbox")
-    result = checkout.fetch_order(order_id: "jnS4zCQGfiqRO1pXSRFZZnyltZ4F")
+    result = checkout.fetch_order(order_id: "jnS4zCQGfiqRO1pXSRFZZnyltZ4F", member_id: 0)
 
-    assert_nil result.error
-    assert result.success?
+    assert_equal "WRONG_MEMBER", result.error.first[:code]
   end
 end

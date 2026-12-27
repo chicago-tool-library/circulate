@@ -117,6 +117,16 @@ class Membership < ApplicationRecord
     membership
   end
 
+  # Each Square order pays for one membership, however many times Square's
+  # redirect gets loaded. Returns nil if this order has already been recorded.
+  def self.create_for_square_order(member, order_id:, amount:, **options)
+    member.with_lock do
+      next if Adjustment.exists?(square_transaction_id: order_id)
+
+      create_for_member(member, amount:, square_transaction_id: order_id, source: "square", **options)
+    end
+  end
+
   private
 
   def no_overlapping_dates

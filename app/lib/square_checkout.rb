@@ -24,7 +24,7 @@ class SquareCheckout
           }
         },
         order: {
-          reference_id: "#{date.strftime("%Y%m%d")}-#{member_id}",
+          reference_id: reference_id(date:, member_id:),
           location_id: @location_id,
 
           line_items: [{
@@ -47,11 +47,15 @@ class SquareCheckout
     end
   end
 
-  def fetch_order(order_id:)
+  # The order ID comes from the URL Square sends people back to, which anyone can
+  # edit, so this only returns orders that checkout_url created for this member.
+  def fetch_order(order_id:, member_id:)
     order_response = @client.orders.retrieve_order(order_id: order_id)
 
     if order_response.success?
       order = order_response.body.order
+      return wrong_member(order_id:, member_id:) unless for_member?(order, member_id)
+
       amount_money = order[:tenders][0][:amount_money]
 
       raise "non-USD currency is not supported" unless amount_money[:currency] == "USD"
@@ -65,6 +69,18 @@ class SquareCheckout
   end
 
   private
+
+  def reference_id(date:, member_id:)
+    "#{date.strftime("%Y%m%d")}-#{member_id}"
+  end
+
+  def for_member?(order, member_id)
+    order[:reference_id].to_s.match?(/\A\d{8}-#{member_id}\z/)
+  end
+
+  def wrong_member(order_id:, member_id:)
+    Result.failure([{code: "WRONG_MEMBER", detail: "Order #{order_id} wasn't created for member #{member_id}"}])
+  end
 
   def random_idempotency_key
     rand(1_000_000_000).to_s

@@ -40,13 +40,13 @@ module Renewal
 
     def callback
       order_id = params[:orderId]
-      result = checkout.fetch_order(order_id: order_id)
+      result = checkout.fetch_order(order_id: order_id, member_id: @member.id)
       session[:attempts] ||= 0
 
       if result.success?
         amount = result.value
-        Membership.create_for_member(@member, amount: amount, start_membership: true, square_transaction_id: order_id, source: "square")
-        MemberMailer.with(member: @member, amount: amount.cents).renewal_message.deliver_later
+        membership = Membership.create_for_square_order(@member, order_id: order_id, amount: amount, start_membership: true)
+        MemberMailer.with(member: @member, amount: amount.cents).renewal_message.deliver_later if membership
 
         session[:amount] = amount.cents
 
