@@ -1,5 +1,5 @@
 module Admin
-  class AppointmentHoldsController < ApplicationController
+  class AppointmentHoldsController < BaseController
     before_action :are_appointments_enabled?
 
     def create
