@@ -1,5 +1,19 @@
 <% validator = ReservationDateValidator.new(reservation:) %>
 <% errors = validator.errors %>
+<% item_limit_violations = ReservationItemLimits.new(reservation).violations %>
+
+<% item_limit_violations.each do |violation| %>
+  <div class="toast reservation-policy-warning clearfix">
+    <p class="float-left">
+      <i class="icon icon-stop"></i>
+      <% if violation.policy %>
+        Reservation has <%= violation.quantity %> items from reservation policy <%= violation.policy.name %>, more than its limit of <%= violation.maximum %> per reservation
+      <% else %>
+        Reservation has <%= violation.quantity %> items, more than the limit of <%= violation.maximum %> per reservation
+      <% end %>
+    </p>
+  </div>
+<% end %>
 
 <% if errors.present? %>
   <% if errors.maximum_duration.present? %>

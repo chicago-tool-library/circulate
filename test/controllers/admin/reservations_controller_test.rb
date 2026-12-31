@@ -24,5 +24,17 @@ module Admin
         end
       end
     end
+
+    test "staff can save a reservation with more items than its policies allow" do
+      tents = create(:reservation_policy, maximum_items_per_reservation: 2)
+      item_pool = create(:item_pool, :unnumbered, unnumbered_count: 5, reservation_policy: tents)
+      reservation = create(:reservation)
+      hold = create(:reservation_hold, reservation:, item_pool:, quantity: 2)
+
+      patch admin_reservation_url(reservation), params: {reservation: {reservation_holds_attributes: {"0" => {id: hold.id, quantity: 4}}}}
+
+      assert_redirected_to admin_reservation_url(reservation)
+      assert_equal 4, hold.reload.quantity
+    end
   end
 end

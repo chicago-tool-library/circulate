@@ -63,6 +63,37 @@ module Account
       assert_empty other_members_reservation.reservation_holds
       assert_empty submitted_reservation.reservation_holds
     end
+
+    test "doesn't add more items than the reservation policy allows" do
+      tents = create(:reservation_policy, name: "Tents", maximum_items_per_reservation: 2)
+      @item_pool.update!(reservation_policy: tents)
+      reservation = create(:reservation, member: @member)
+
+      assert_no_difference("ReservationHold.count") do
+        post account_reservation_holds_url, params: {reservation_hold: {reservation_id: reservation.id, item_pool_id: @item_pool.id, quantity: 3}}
+      end
+      assert_redirected_to item_pool_url(@item_pool)
+      assert_equal "#{@item_pool.name} could not be added: Quantity can be at most 2.", flash[:error]
+    end
+
+    test "item page caps the quantity at the item limit" do
+      tents = create(:reservation_policy, name: "Tents", maximum_items_per_reservation: 2)
+      @item_pool.update!(reservation_policy: tents)
+      other_pool = create(:item_pool, :unnumbered, unnumbered_count: 5, reservation_policy: tents)
+      reservation = create(:reservation, member: @member)
+      create(:reservation_hold, reservation:, item_pool: other_pool, quantity: 1)
+      post account_current_reservation_url(reservation_id: reservation.id)
+
+      get item_pool_url(@item_pool)
+      assert_select "input[name='reservation_hold[quantity]'][max='1']"
+      assert_match "You can reserve up to 1 item", response.body
+
+      reservation.reservation_holds.find_by(item_pool: other_pool).update!(quantity: 2)
+      get item_pool_url(@item_pool)
+      assert_select "input[name='reservation_hold[quantity]']", count: 0
+      assert_match "You can't add any more of this type of item to your current reservation.", response.body
+      assert_select "a[href=?]", new_account_reservation_path(item_pool_id: @item_pool.id), text: "Create a New Reservation"
+    end
   end
 
   module Reservations

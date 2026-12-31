@@ -171,4 +171,33 @@ class ReservationTest < ActiveSupport::TestCase
 
     assert_equal %w[pending], editable
   end
+
+  test "changing the dates rechecks that its items are available for the new dates" do
+    item_pool = create(:item_pool, :unnumbered, unnumbered_count: 1)
+    booked = create(:reservation, :approved, started_at: 10.days.from_now, ended_at: 14.days.from_now)
+    create(:reservation_hold, reservation: booked, item_pool:)
+    reservation = create(:reservation, started_at: 2.days.from_now, ended_at: 5.days.from_now)
+    hold = create(:reservation_hold, reservation:, item_pool:)
+
+    reservation = Reservation.find(reservation.id)
+    reservation.pickup_event = create(:event, start: 11.days.from_now.beginning_of_day + 10.hours)
+    reservation.dropoff_event = create(:event, start: 13.days.from_now.beginning_of_day + 10.hours)
+
+    refute reservation.valid?
+    assert_equal ["none available"], reservation.reservation_holds.find { it.id == hold.id }.errors[:quantity]
+  end
+
+  test "holds use the reservation's dates for fees" do
+    item_pool = create(:item_pool, :unnumbered, unnumbered_count: 1, usage_fee: 0, periodic_fee: 1)
+    pickup_day = 2.days.from_now.beginning_of_day
+    reservation = create(:reservation,
+      pickup_event: create(:event, start: pickup_day + 10.hours),
+      dropoff_event: create(:event, start: pickup_day + 3.days + 10.hours))
+    hold = create(:reservation_hold, reservation:, item_pool:)
+    assert_equal Money.new(3_00), hold.usage_fee
+
+    reservation.update!(dropoff_event: create(:event, start: pickup_day + 7.days + 10.hours))
+
+    assert_equal Money.new(7_00), hold.reload.usage_fee
+  end
 end

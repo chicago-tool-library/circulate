@@ -41,6 +41,28 @@ class ItemPoolsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "shows the item pool to a staff user without a member record" do
+    sign_in create(:admin_user)
+    item_pool = create(:item_pool)
+
+    get item_pool_url(item_pool)
+
+    assert_response :success
+    assert_select ".reserve-item-form", text: /choose one of your existing reservations/, count: 0
+    assert_select ".reserve-item-form a[href='#{new_account_reservation_path(item_pool_id: item_pool.id)}']", text: "Create a New Reservation"
+  end
+
+  test "only offers to create a reservation when a member has no upcoming reservations" do
+    member = create(:verified_member_with_membership)
+    sign_in member.user
+    item_pool = create(:item_pool)
+
+    get item_pool_url(item_pool)
+
+    assert_select ".reserve-item-form", text: /choose one of your existing reservations/, count: 0
+    assert_select ".reserve-item-form a", text: "Create a New Reservation"
+  end
+
   test "does not show sign in link when signed in" do
     member = create(:member, :with_user)
     sign_in(member.user)

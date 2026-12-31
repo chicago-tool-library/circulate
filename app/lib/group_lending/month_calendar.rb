@@ -2,6 +2,12 @@ module GroupLending
   class MonthCalendar
     attr_reader :first_date
     attr_reader :last_date
+    attr_reader :month
+
+    # The month named by a "YYYY-MM" param, or nil when it's missing or malformed
+    def self.month_from_param(param)
+      Date.strptime(param, "%Y-%m") if param.to_s.match?(/\A\d{4}-\d{2}\z/)
+    end
 
     # month is the month to show, which defaults to the one containing today
     def initialize(date_to_data_map, today = nil, month: nil)

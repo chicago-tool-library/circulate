@@ -44,7 +44,7 @@
             <%= flash_message :alert, "error" %>
           </div>
 
-          <%= render(partial: "account/membership_renewal_message") if user_signed_in? %>
+          <%= render(partial: "account/membership_renewal_message") if current_member %>
 
           <%= yield %>
         </div>

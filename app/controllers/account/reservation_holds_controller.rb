@@ -10,7 +10,7 @@ module Account
       if @reservation_hold.save
         redirect_to item_pool_path(@reservation_hold.item_pool), success: "#{@reservation_hold.item_pool.name} was added to your reservation."
       else
-        redirect_to item_pool_path(@reservation_hold.item_pool), error: "#{@reservation_hold.item_pool.name} could not be added."
+        redirect_to item_pool_path(@reservation_hold.item_pool), error: "#{@reservation_hold.item_pool.name} could not be added: #{@reservation_hold.errors.full_messages.to_sentence}."
       end
     end
 
@@ -21,7 +21,7 @@ module Account
       if @reservation_hold.update(reservation_hold_update_params)
         redirect_to item_pool_path(@reservation_hold.item_pool), success: "#{@reservation_hold.item_pool.name} reservation hold was updated."
       else
-        redirect_to item_pool_path(@reservation_hold.item_pool), error: "#{@reservation_hold.item_pool.name} reservation hold could not be updated."
+        redirect_to item_pool_path(@reservation_hold.item_pool), error: "#{@reservation_hold.item_pool.name} reservation hold could not be updated: #{@reservation_hold.errors.full_messages.to_sentence}."
       end
     end
 

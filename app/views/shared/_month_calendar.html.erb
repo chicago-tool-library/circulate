@@ -1,0 +1,36 @@
+<%# A month calendar with arrows to move between months. Render it as a layout, with a block that
+    renders each day's cell: render layout: "shared/month_calendar", locals: {...} do |day| ... end
+    The arrows are disabled when previous_url or next_url is nil. %>
+<div class="calendar calendar-lg">
+  <div class="calendar-nav navbar">
+    <% if previous_url %>
+      <%= link_to previous_url, class: "btn btn-action btn-link btn-lg", "aria-label": "Previous month" do %>
+        <i class="icon icon-arrow-left"></i>
+      <% end %>
+    <% else %>
+      <button class="btn btn-action btn-link btn-lg" disabled aria-label="Previous month"><i class="icon icon-arrow-left"></i></button>
+    <% end %>
+    <div class="navbar-primary"><%= calendar.title %></div>
+    <% if next_url %>
+      <%= link_to next_url, class: "btn btn-action btn-link btn-lg", "aria-label": "Next month" do %>
+        <i class="icon icon-arrow-right"></i>
+      <% end %>
+    <% else %>
+      <button class="btn btn-action btn-link btn-lg" disabled aria-label="Next month"><i class="icon icon-arrow-right"></i></button>
+    <% end %>
+  </div>
+
+  <div class="calendar-container">
+    <div class="calendar-header">
+      <% %w[Sun Mon Tue Wed Thu Fri Sat].each do |day_name| %>
+        <div class="calendar-date"><%= day_name %></div>
+      <% end %>
+    </div>
+
+    <div class="calendar-body">
+      <% calendar.each_day do |day| %>
+        <%= yield day %>
+      <% end %>
+    </div>
+  </div>
+</div>

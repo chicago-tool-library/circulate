@@ -42,20 +42,6 @@ class ItemPoolTest < ActiveSupport::TestCase
     assert_includes item_pool.errors[:number], "has already been taken"
   end
 
-  test "max_reservable_percentage_points is calculated" do
-    item_pool = create(:item_pool, max_reservable_percent: 0.7)
-
-    assert_equal 70, item_pool.max_reservable_percentage_points
-  end
-
-  test "max_reservable_percentage_points= sets max_reservable_percent" do
-    item_pool = create(:item_pool)
-    item_pool.max_reservable_percentage_points = 56
-
-    assert_equal 0.56, item_pool.max_reservable_percent
-    assert item_pool.valid?
-  end
-
   test "no items available with no reservable items" do
     item_pool = create(:item_pool)
 
@@ -161,17 +147,6 @@ class ItemPoolTest < ActiveSupport::TestCase
     create(:reservation_hold, reservation: reservation3, item_pool: item_pool, quantity: 1)
 
     assert_equal 1, reservable_item.item_pool.max_available_between(@starts, @ends)
-  end
-
-  test "limits how many items can be on a reservation using max_reservable_percent" do
-    item_pool = create(:item_pool, max_reservable_percent: 0.5)
-    8.times { create(:reservable_item, item_pool: item_pool) }
-
-    assert_equal 4, item_pool.max_reservable_quantity(per_reservation: true)
-
-    # make sure we're rounding down
-    item_pool.reservable_items.last.destroy!
-    assert_equal 3, item_pool.max_reservable_quantity(per_reservation: true)
   end
 
   test "defaults to no usage fee" do
@@ -375,5 +350,138 @@ class ItemPoolTest < ActiveSupport::TestCase
     end
 
     assert_equal %w[pending cancelled].sort, counted.reject { |_, used_up| used_up }.keys.sort
+  end
+
+  # A reservation picked up at 10am on pickup_day and dropped off at 10am on dropoff_day
+  def booking(pickup_day, dropoff_day, status: "approved", pickup_hour: 10, dropoff_hour: 10)
+    pickup_day = Time.zone.parse(pickup_day)
+    dropoff_day = Time.zone.parse(dropoff_day)
+    create(:reservation, status:,
+      pickup_event: create(:event, start: pickup_day + pickup_hour.hours),
+      dropoff_event: create(:event, start: dropoff_day + dropoff_hour.hours))
+  end
+
+  def pool_with_buffer(buffer_days, count: 1)
+    create(:item_pool, :unnumbered, unnumbered_count: count, reservation_policy: create(:reservation_policy, buffer_days:))
+  end
+
+  test "buffer days after a return count as booked" do
+    item_pool = pool_with_buffer(2)
+    create(:reservation_hold, item_pool:, reservation: booking("2027-01-04", "2027-01-08"))
+
+    available = item_pool.available_by_date(Date.new(2027, 1, 8), Date.new(2027, 1, 11))
+
+    assert_equal({Date.new(2027, 1, 8) => 0, Date.new(2027, 1, 9) => 0, Date.new(2027, 1, 10) => 0, Date.new(2027, 1, 11) => 1}, available)
+  end
+
+  test "a reservation can't start during another reservation's buffer days" do
+    item_pool = pool_with_buffer(2)
+    create(:reservation_hold, item_pool:, reservation: booking("2027-01-04", "2027-01-08"))
+
+    assert_equal 0, item_pool.max_reservable_for_reservation(booking("2027-01-10", "2027-01-12", status: "pending"))
+    assert_equal 1, item_pool.max_reservable_for_reservation(booking("2027-01-11", "2027-01-13", status: "pending"))
+  end
+
+  test "a reservation's own buffer days have to be free" do
+    item_pool = pool_with_buffer(2)
+    later = booking("2027-01-10", "2027-01-12")
+    create(:reservation_hold, item_pool:, reservation: later)
+
+    assert_equal 0, item_pool.max_reservable_for_reservation(booking("2027-01-04", "2027-01-08", status: "pending"))
+    assert_equal 1, item_pool.max_reservable_for_reservation(booking("2027-01-04", "2027-01-07", status: "pending"))
+
+    hold = build(:reservation_hold, item_pool:, reservation: booking("2027-01-04", "2027-01-08", status: "pending"))
+    refute hold.valid?
+    assert_equal ["none available"], hold.errors[:quantity]
+  end
+
+  test "buffer days don't stop one item covering two reservations that fit around each other" do
+    # With 2 items and 2 buffer days, the first reservation's item is free again on the 4th, in
+    # time for the second reservation on the 5th, so the other item is free from the 3rd to the 5th
+    item_pool = pool_with_buffer(2, count: 2)
+    create(:reservation_hold, item_pool:, reservation: booking("2026-12-30", "2027-01-01"))
+    create(:reservation_hold, item_pool:, reservation: booking("2027-01-05", "2027-01-07"))
+
+    assert_equal 1, item_pool.max_available_between(Time.zone.parse("2027-01-03").beginning_of_day, Time.zone.parse("2027-01-03").end_of_day)
+  end
+
+  test "pools without a reservation policy use the default policy's buffer days" do
+    create(:reservation_policy, default: true, buffer_days: 1)
+    item_pool = create(:item_pool, :unnumbered, unnumbered_count: 1)
+    create(:reservation_hold, item_pool:, reservation: booking("2027-01-04", "2027-01-08"))
+
+    assert_equal 0, item_pool.max_reservable_for_reservation(booking("2027-01-09", "2027-01-11", status: "pending"))
+    assert_equal 1, item_pool.max_reservable_for_reservation(booking("2027-01-10", "2027-01-12", status: "pending"))
+  end
+
+  test "ids_available_for_reservation uses each pool's buffer days" do
+    reservation = booking("2027-01-10", "2027-01-12", status: "pending")
+    earlier = booking("2027-01-04", "2027-01-08")
+    later = booking("2027-01-14", "2027-01-16")
+
+    no_buffer = pool_with_buffer(0)
+    create(:reservation_hold, item_pool: no_buffer, reservation: earlier)
+    create(:reservation_hold, item_pool: no_buffer, reservation: later)
+
+    returned_too_recently = pool_with_buffer(2)
+    create(:reservation_hold, item_pool: returned_too_recently, reservation: earlier)
+
+    needed_again_too_soon = pool_with_buffer(2)
+    create(:reservation_hold, item_pool: needed_again_too_soon, reservation: later)
+
+    long_buffer = pool_with_buffer(5)
+    one_day_buffer = pool_with_buffer(1)
+    create(:reservation_hold, item_pool: one_day_buffer, reservation: earlier)
+    create(:reservation_hold, item_pool: one_day_buffer, reservation: later)
+
+    pools = [no_buffer, returned_too_recently, needed_again_too_soon, long_buffer, one_day_buffer]
+    available_ids = ItemPool.ids_available_for_reservation(reservation)
+
+    assert_equal [no_buffer, long_buffer, one_day_buffer].map(&:id).sort, available_ids & pools.map(&:id).sort
+    pools.each do |pool|
+      assert_equal pool.available_for_reservation?(reservation), available_ids.include?(pool.id), pool.reservation_policy.buffer_days
+    end
+  end
+
+  test "availability_by_date splits each day into available items, reserved items, and items in buffer days" do
+    item_pool = pool_with_buffer(2, count: 3)
+    create(:reservation_hold, item_pool:, quantity: 2, reservation: booking("2027-01-04", "2027-01-06"))
+    create(:reservation_hold, item_pool:, quantity: 1, reservation: booking("2027-01-07", "2027-01-08"))
+
+    by_date = item_pool.availability_by_date(Time.zone.parse("2027-01-05"), Time.zone.parse("2027-01-11").end_of_day)
+
+    assert_equal({
+      Date.new(2027, 1, 5) => {available: 1, reserved: 2, buffer: 0},
+      Date.new(2027, 1, 6) => {available: 1, reserved: 2, buffer: 0},
+      Date.new(2027, 1, 7) => {available: 0, reserved: 1, buffer: 2},
+      Date.new(2027, 1, 8) => {available: 0, reserved: 1, buffer: 2},
+      Date.new(2027, 1, 9) => {available: 2, reserved: 0, buffer: 1},
+      Date.new(2027, 1, 10) => {available: 2, reserved: 0, buffer: 1},
+      Date.new(2027, 1, 11) => {available: 3, reserved: 0, buffer: 0}
+    }, by_date)
+  end
+
+  test "an overbooked pool has none available rather than a negative number" do
+    item_pool = pool_with_buffer(0)
+    reservation = booking("2027-01-04", "2027-01-06")
+    hold = build(:reservation_hold, item_pool:, reservation:, quantity: 2, staff_updating: true)
+    hold.save!(validate: false)
+
+    assert_equal 0, item_pool.max_reservable_for_reservation(booking("2027-01-05", "2027-01-07", status: "pending"))
+    assert_equal({available: 0, reserved: 2, buffer: 0}, item_pool.availability_by_date(Time.zone.parse("2027-01-05"), Time.zone.parse("2027-01-05").end_of_day)[Date.new(2027, 1, 5)])
+
+    new_hold = build(:reservation_hold, item_pool:, reservation: booking("2027-01-05", "2027-01-07", status: "pending"), quantity: 1)
+    refute new_hold.valid?
+    assert_includes new_hold.errors[:quantity], "none available"
+  end
+
+  test "availability for a reservation includes its dropoff day whatever the pickup and dropoff times" do
+    item_pool = create(:item_pool, :unnumbered, unnumbered_count: 1)
+    create(:reservation_hold, item_pool:, reservation: booking("2027-01-08", "2027-01-10"))
+    # Picked up in the afternoon and dropped off in the morning
+    reservation = booking("2027-01-04", "2027-01-08", status: "pending", pickup_hour: 15, dropoff_hour: 9)
+
+    assert_equal 0, item_pool.max_reservable_for_reservation(reservation)
+    refute_includes ItemPool.ids_available_for_reservation(reservation), item_pool.id
   end
 end
