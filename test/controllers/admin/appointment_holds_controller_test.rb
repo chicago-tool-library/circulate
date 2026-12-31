@@ -72,5 +72,22 @@ module Admin
       assert_redirected_to admin_appointment_path(@appointment)
       assert Hold.exists?(other_hold.id), "the other appointment's hold should survive"
     end
+
+    test "only staff can add or remove items" do
+      new_item = create(:item)
+
+      {nil => new_user_session_url, create(:verified_member_with_membership).user => root_url}.each do |user, redirect_url|
+        sign_out :user
+        sign_in user if user
+
+        assert_no_difference(["Hold.count", "AppointmentHold.count"]) do
+          post admin_appointment_holds_path(@appointment), params: {appointment_hold: {item_id: new_item.complete_number}}
+          assert_redirected_to redirect_url
+
+          delete admin_appointment_hold_path(@appointment, @hold), params: {cancel_hold: true}
+          assert_redirected_to redirect_url
+        end
+      end
+    end
   end
 end
