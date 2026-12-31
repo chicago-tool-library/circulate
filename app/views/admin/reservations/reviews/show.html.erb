@@ -1,5 +1,6 @@
 <%= render "admin/reservations/profile" do %>
-  <p class="reservation-review">
-    <%= @reservation.notes %>
-  </p>
+  <div class="reservation-review">
+    <h5>Message to member</h5>
+    <p><%= @reservation.notes %></p>
+  </div>
 <% end %>

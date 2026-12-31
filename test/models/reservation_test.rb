@@ -30,6 +30,16 @@ class ReservationTest < ActiveSupport::TestCase
     assert_equal ["must be after pickup event"], reservation.errors[:dropoff_event_id]
   end
 
+  test "every status has a display name and description" do
+    Reservation.statuses.each_key do |status|
+      reservation = Reservation.new(status:)
+      assert reservation.status_name.present?, "#{status} has no name"
+      assert reservation.status_description.present?, "#{status} has no description"
+    end
+    assert_equal "Waiting for staff approval", Reservation.new(status: "requested").status_name
+    assert_equal "Ready for pickup", Reservation.new(status: "ready").status_name
+  end
+
   test "usage_fee_total adds up the fees for every hold" do
     reservation = create(:reservation)
     tent_pool = create(:item_pool, :unnumbered, unnumbered_count: 5, usage_fee: 10)
