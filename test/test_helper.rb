@@ -7,6 +7,7 @@ require "vcr"
 
 require "helpers/return_values"
 require "helpers/ensure_request_tenant"
+require "test_helpers/square_helper"
 require "test_helpers/twilio_helper"
 
 # Explicit require means the plugin is available when tests are evaluated;

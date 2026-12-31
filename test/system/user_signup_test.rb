@@ -147,6 +147,7 @@ class UserSignupTest < ApplicationSystemTestCase
       assert_includes html, "Your payment of $42.00"
     end
 
+    User.find_by(email: email).confirm
     visit user_session_url
 
     fill_in :user_email, with: email
